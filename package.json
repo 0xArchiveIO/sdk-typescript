@@ -50,7 +50,7 @@
     "type": "git",
     "url": "git+https://github.com/0xArchiveIO/sdk-typescript.git"
   },
-  "homepage": "https://www.0xarchive.io/github-typescript",
+  "homepage": "https://0xarchive.io/github-typescript",
   "bugs": {
     "url": "https://github.com/0xArchiveIO/sdk-typescript/issues"
   },
