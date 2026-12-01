@@ -801,6 +801,18 @@ export const MarketPositionSchema = z.object({
   quality: z.string(),
 });
 
+export const FundingPaymentSchema = z.object({
+  timestamp: z.string(),
+  symbol: z.string(),
+  coin: z.string(),
+  dex: z.string().optional(),
+  positionSize: z.string().nullable(),
+  fundingRate: z.string().nullable(),
+  fundingAmount: z.string().nullable(),
+  direction: z.string(),
+  blockNumber: z.number().optional(),
+});
+
 export const PositionChangeSchema = z.object({
   timestamp: z.string(),
   accountIndex: z.string().optional(),
@@ -900,6 +912,7 @@ export const LighterL1AccountsSchema = z.object({
 export const WalletPositionsResponseSchema = ApiResponseSchema(WalletPositionsSchema);
 export const PositionArrayResponseSchema = ApiResponseSchema(z.array(PositionSchema));
 export const MarketPositionArrayResponseSchema = ApiResponseSchema(z.array(MarketPositionSchema));
+export const FundingPaymentArrayResponseSchema = ApiResponseSchema(z.array(FundingPaymentSchema));
 export const PositionChangeArrayResponseSchema = ApiResponseSchema(z.array(PositionChangeSchema));
 export const AccountSummaryArrayResponseSchema = ApiResponseSchema(z.array(AccountSummarySchema));
 export const MarketPositionsSummaryArrayResponseSchema = ApiResponseSchema(z.array(MarketPositionsSummarySchema));
@@ -1450,6 +1463,7 @@ export type ValidatedLighterLiquidation = z.infer<typeof LighterLiquidationSchem
 export type ValidatedLighterLiquidationVolume = z.infer<typeof LighterLiquidationVolumeSchema>;
 export type ValidatedPosition = z.infer<typeof PositionSchema>;
 export type ValidatedMarketPosition = z.infer<typeof MarketPositionSchema>;
+export type ValidatedFundingPayment = z.infer<typeof FundingPaymentSchema>;
 export type ValidatedPositionChange = z.infer<typeof PositionChangeSchema>;
 export type ValidatedAccountSummary = z.infer<typeof AccountSummarySchema>;
 export type ValidatedMarketPositionsSummary = z.infer<typeof MarketPositionsSummarySchema>;

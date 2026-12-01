@@ -5,6 +5,34 @@ All notable changes to `@0xarchive/sdk` are documented in this file.
 The format is loosely based on Keep a Changelog, and the project follows
 semantic versioning.
 
+## 1.17.0 (Unreleased)
+
+### Added
+- Wallet funding payments on Hyperliquid core and HIP-3:
+  `client.hyperliquid.positions.fundingPayments(address, { start, end, symbol, cursor, limit })`
+  and `client.hyperliquid.hip3.positions.fundingPayments(address, { ..., dex })`.
+  One `FundingPayment` row per position per hourly settlement, ordered by
+  timestamp then symbol, with `positionSize`, `fundingRate`, `fundingAmount`,
+  `direction` (`received`, `paid` or `none`) and `blockNumber` when known.
+  `fundingAmount` is in the market's collateral, which is not USDC on every
+  HIP-3 market: positive when received, negative when paid. HIP-3 rows carry
+  `dex` and a `dex:COIN` symbol.
+- `start` defaults to 24 hours before `end` and `end` to now. One request
+  covers at most 31 days; a longer window is refused with HTTP 400
+  `invalid_parameter`. A cursor is bound to its window, so the SDK refuses a
+  `cursor` without an explicit `end` before sending.
+- `iterateFundingPayments(address, { start, end, ... })` reads a range of any
+  length: it splits `[start, end)` into windows of at most 31 days and follows
+  every page of each with the same filters. It needs `start` and `end`, and
+  refuses a `start` that is not before `end`.
+- Funding payments start 2025-09-27 10:00 UTC on Hyperliquid core and
+  2025-10-13 13:00 UTC on HIP-3; a window that ends before then is empty,
+  with `meta.coverageFrom` and `meta.notice`. Billed at 1 credit per 1,000
+  rows, with a minimum of 1 credit per request.
+- Zod schema `FundingPaymentSchema` (used when `validate: true`), the types
+  `FundingPayment`, `FundingDirection` and each method's parameter type, and
+  `'funding'` as a `PositionsSource` value.
+
 ## 1.16.0 (Unreleased)
 
 ### Added

@@ -11,13 +11,49 @@ const section = (text: string, start: string, end: string): string => {
   return text.slice(from, to);
 };
 
-describe('1.16.0 release surface', () => {
+describe('1.17.0 release surface', () => {
   const readme = readRepoFile('README.md');
   const changelog = readRepoFile('CHANGELOG.md');
   const pkg = JSON.parse(readRepoFile('package.json')) as { version: string };
 
   it('carries one aligned version', () => {
-    expect(pkg.version).toBe('1.16.0');
+    expect(pkg.version).toBe('1.17.0');
+    expect(changelog.indexOf('## 1.17.0')).toBeGreaterThanOrEqual(0);
+    expect(changelog.indexOf('## 1.17.0')).toBeLessThan(changelog.indexOf('## 1.16.0'));
+  });
+
+  it('documents wallet funding payments: methods, units, window, cursor and coverage', () => {
+    const positions = section(readme, '### Account Positions', '### Wallet Classification');
+    for (const text of [
+      '`fundingPayments(address, { start?, end?, symbol?, dex?, cursor?, limit? })`',
+      '`iterateFundingPayments(address, { start, end, symbol?, dex?, limit? })`',
+      '`/wallets/{address}/funding`',
+      "in the market's collateral",
+      'at most 31 days',
+      'the SDK refuses a `cursor` without an `end`',
+      '2025-09-27 10:00 UTC',
+      '2025-10-13 13:00 UTC',
+      '`meta.coverageFrom`',
+    ]) {
+      expect(positions).toContain(text);
+    }
+    const notes = section(changelog, '## 1.17.0', '## 1.16.0');
+    for (const text of ['`FundingPayment`', 'iterateFundingPayments', "in the market's collateral", '31 days']) {
+      expect(notes).toContain(text);
+    }
+    for (const text of [positions, notes]) {
+      expect(text).not.toContain('\u2014');
+      // The amount is in the market's collateral, which is not always USDC.
+      expect(text).not.toMatch(/fundingAmount[^.]*in USDC/);
+    }
+  });
+});
+
+describe('1.16.0 release surface', () => {
+  const readme = readRepoFile('README.md');
+  const changelog = readRepoFile('CHANGELOG.md');
+
+  it('keeps its changelog entry in order', () => {
     expect(changelog.indexOf('## 1.16.0')).toBeGreaterThanOrEqual(0);
     expect(changelog.indexOf('## 1.16.0')).toBeLessThan(changelog.indexOf('## 1.15.0'));
   });
