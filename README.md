@@ -106,7 +106,7 @@ Dates are the first served instant of each dataset, as `client.capabilities()` r
 | Lighter (mainnet) | Trades from 2025-01-17 08:43; candles from 2025-08-01; funding, OI, and prices from 2025-08-25 15:28; order book from 2026-01-29 02:13; L3 order book from 2026-03-05 03:33; liquidations from 2026-06-10 | Perpetuals. Fills carry maker/taker context where served; L3 is capped at 250 orders per side and funding/OI update at approximately 10s. |
 | Lighter (Robinhood Chain) | Trades and liquidations from 2026-06-26 20:10:26 (launch); candles from 2026-06-26 20:10; order book, open interest, and funding from 2026-08-22 18:43 | The second Lighter deployment, quoted in USDG: perpetuals such as `BTC` and spot markets such as `AAPL-USDG`; `client.rhLighter.instruments.list()` returns the current set. No L3 order book. Funding and OI are perpetuals only. |
 
-**Account positions** coverage: Hyperliquid core position changes from 2025-05-25 and HIP-3 from 2025-10-13, hourly snapshots from 2026-06-07, and a live snapshot about every 5 minutes. Lighter mainnet from 2025-01-17 and Lighter on Robinhood Chain from 2026-06-26, with hourly snapshots over the whole history and a live snapshot about every 2 minutes.
+**Account positions** coverage: Hyperliquid core position changes from 2025-05-25 and HIP-3 from 2025-10-13, hourly snapshots from 2026-06-07, and a live snapshot about every 5 minutes. Wallet funding payments from 2025-09-27 10:00 on Hyperliquid core and 2025-10-13 13:00 on HIP-3. Lighter mainnet from 2025-01-17 and Lighter on Robinhood Chain from 2026-06-26, with hourly snapshots over the whole history and a live snapshot about every 2 minutes.
 
 **Build-and-above datasets** (Build, Pro, Scale and Enterprise plans): trade intent hourly intervals from 2025-05-25 15:00 on Hyperliquid and 2025-10-13 12:00 on HIP-3; USDC flows from 2025-09-27 09:33; breadth above the n-day moving average from 2025-03-27 (Hyperliquid, n = 5) and 2025-12-27 (HIP-3, n = 5); positioning for the current window only; the momentum factor (Hyperliquid core) from 2025-05-24 01:00. See [Build-and-above datasets](#build-and-above-datasets).
 
@@ -1184,11 +1184,15 @@ Positions, account summaries, and the position change log for Hyperliquid core (
 | `market(symbol, { hour?, side?, minValue?, includeSystem?, cursor?, limit? })` | `/positions/{symbol}` | every open position in one market, largest value first; `meta.totals` on the first page |
 | `marketSummary(symbol, { start?, end?, cursor?, limit? })` | `/positions/{symbol}/summary` | `MarketPositionsSummary`: now, or an hourly series |
 | `all({ hour, cursor?, limit? })` | `/positions` | every open position across markets at one hour |
+| `fundingPayments(address, { start?, end?, symbol?, dex?, cursor?, limit? })` | `/wallets/{address}/funding` | `FundingPayment` rows: the funding a wallet paid or received over `[start, end)`, at most 31 days per request (Hyperliquid core and HIP-3 only) |
+| `iterateFundingPayments(address, { start, end, symbol?, dex?, limit? })` | the same, every window and page | `FundingPayment` rows over a range of any length, in windows of at most 31 days |
 | `client.lighter.accounts.byL1(l1Address, { cursor?, limit? })` | `/v1/lighter/accounts?l1_address=` | account indices owned by an L1 address (mainnet only) |
 
-`dex` applies to HIP-3 only and `includeSystem` to the two Lighter deployments only; the SDK refuses either one on any other client before sending, as the API would. Every method returns `{ data, nextCursor, meta }`, and cursor-following iterators walk every page: `iterateHistory()`, `iterateChanges()`, `iterateAccountHistory()`, `iterateMarket()`, `iterateMarketSummary()`, `iterateAll()`, and `client.lighter.accounts.iterateByL1()`.
+`dex` applies to HIP-3 only and `includeSystem` to the two Lighter deployments only; the SDK refuses either one on any other client before sending, as the API would. Every method returns `{ data, nextCursor, meta }`, and cursor-following iterators walk every page: `iterateHistory()`, `iterateChanges()`, `iterateAccountHistory()`, `iterateMarket()`, `iterateMarketSummary()`, `iterateAll()`, `iterateFundingPayments()`, and `client.lighter.accounts.iterateByL1()`.
 
 A summary series cursor is bound to the window it was issued for, and an omitted `end` means now, so `iterateMarketSummary()` takes both `start` and `end` and sends the same window on every page. To page `marketSummary()` by hand, pass the same explicit `start` and `end` with each `cursor`; the SDK refuses a `cursor` without an `end`.
+
+Wallet funding payments (`fundingPayments()`, Hyperliquid core and HIP-3) return one row per position per hourly settlement, ordered by timestamp then symbol, with `positionSize`, `fundingRate`, `fundingAmount` and `direction` (`received`, `paid` or `none`). `fundingAmount` is the wallet's cash flow in the market's collateral, which is not USDC on every HIP-3 market: positive when received, negative when paid. `start` defaults to 24 hours before `end` and `end` to now, and one request covers at most 31 days; a longer window is refused with a 400 `invalid_parameter`. The cursor works like the summary series cursor: pass the same explicit `start` and `end` with each `cursor` (the SDK refuses a `cursor` without an `end`), or use `iterateFundingPayments()`, which takes `start` and `end`, splits the range into windows of at most 31 days, and follows every page of each. Funding payments start 2025-09-27 10:00 UTC on Hyperliquid core and 2025-10-13 13:00 UTC on HIP-3; a window that ends before then returns no rows, with `meta.coverageFrom` and `meta.notice`. Billed at 1 credit per 1,000 rows, with a minimum of 1 credit per request.
 
 ```typescript
 // Live positions of a wallet (or the state at any instant with `timestamp`)
@@ -1209,6 +1213,21 @@ for await (const leg of client.hyperliquid.hip3.positions.iterateChanges('0x1234
   symbol: 'xyz:TSLA',
 })) {
   console.log(leg.timestamp, leg.eventType, leg.startPosition, '->', leg.endPosition);
+}
+
+// Funding a wallet paid or received on BTC over the last day, then on every HIP-3 xyz market over 90 days
+const funding = await client.hyperliquid.positions.fundingPayments('0x1234...', {
+  start: Date.now() - 86400000,
+  end: Date.now(),
+  symbol: 'BTC',
+});
+for (const f of funding.data) console.log(f.timestamp, f.positionSize, f.fundingRate, f.fundingAmount, f.direction);
+for await (const f of client.hyperliquid.hip3.positions.iterateFundingPayments('0x1234...', {
+  start: Date.now() - 90 * 86400000,
+  end: Date.now(),
+  dex: 'xyz',
+})) {
+  console.log(f.timestamp, f.symbol, f.fundingAmount);
 }
 
 // Lighter accounts by index; resolve a mainnet L1 address first
@@ -2634,6 +2653,7 @@ import type {
   // Account positions
   Position,
   PositionChange,
+  FundingPayment,
   MarketPosition,
   AccountSummary,
   MarketPositionsSummary,

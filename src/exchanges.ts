@@ -121,9 +121,10 @@ export class HyperliquidClient {
 
   /**
    * Account positions: wallet positions (live or as of any instant), hourly
-   * history, the position change log, account summaries, and market-wide
-   * listings. Change log from 2025-05-25; hourly snapshots from 2026-06-07;
-   * live about every 5 minutes.
+   * history, the position change log, account summaries, wallet funding
+   * payments, and market-wide listings. Change log from 2025-05-25; hourly
+   * snapshots from 2026-06-07; live about every 5 minutes; funding payments
+   * from 2025-09-27 10:00 UTC.
    */
   public readonly positions: HyperliquidPositionsResource;
 
@@ -331,7 +332,8 @@ export class Hip3Client {
 
   /**
    * Account positions, with an optional `dex` filter. Change log from
-   * 2025-10-13; hourly snapshots from 2026-06-07; live about every 5 minutes.
+   * 2025-10-13; hourly snapshots from 2026-06-07; live about every 5 minutes;
+   * wallet funding payments from 2025-10-13 13:00 UTC.
    */
   public readonly positions: Hip3PositionsResource;
 

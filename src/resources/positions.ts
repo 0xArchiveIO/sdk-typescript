@@ -3,6 +3,11 @@ import { type HttpClient, cursorPage } from '../http';
 import type {
   AccountSummary,
   ApiResponse,
+  FundingPayment,
+  FundingPaymentsParams,
+  Hip3FundingPaymentsParams,
+  IterateFundingPaymentsParams,
+  IterateHip3FundingPaymentsParams,
   Hip3PositionsAccountHistoryParams,
   Hip3PositionsAccountParams,
   Hip3PositionsGetParams,
@@ -31,6 +36,7 @@ import type {
 } from '../types';
 import {
   AccountSummaryArrayResponseSchema,
+  FundingPaymentArrayResponseSchema,
   LighterL1AccountsResponseSchema,
   MarketPositionArrayResponseSchema,
   MarketPositionsSummaryArrayResponseSchema,
@@ -41,6 +47,9 @@ import {
 import { toUnixMs } from '../time';
 
 const HOUR_MS = 3_600_000;
+
+/** The longest `[start, end)` window the funding payments routes serve in one request. */
+const FUNDING_WINDOW_MS = 31 * 86_400_000;
 
 /**
  * A Lighter account index: a non-negative integer. Pass a string or a bigint
@@ -214,6 +223,26 @@ abstract class PositionsRoutes {
     };
   }
 
+  protected fundingQuery(params: Hip3FundingPaymentsParams | undefined): Query {
+    // A funding cursor is bound to the resolved window, and an omitted `end`
+    // resolves to a new "now" on every request, so the server would refuse
+    // the cursor. Say so before sending.
+    if (params?.cursor && (params.end === undefined || params.end === null)) {
+      throw new TypeError(
+        'end is required with a cursor: a funding payments cursor is bound to its window, ' +
+          'so send the same start and end on every page (or use iterateFundingPayments)',
+      );
+    }
+    return {
+      start: optionalMs(params?.start, 'start'),
+      end: optionalMs(params?.end, 'end'),
+      symbol: this.symbolFilter(params?.symbol),
+      dex: this.dexParam(params?.dex),
+      cursor: params?.cursor,
+      limit: params?.limit,
+    };
+  }
+
   protected marketQuery(params: LighterPositionsMarketParams | undefined): Query {
     return {
       hour: params?.hour === undefined ? undefined : hourMs(params.hour),
@@ -306,7 +335,9 @@ abstract class PositionsRoutes {
  * latest live snapshot (refreshed about every 5 minutes); an exact hour with a
  * committed snapshot serves that hour; any other instant is reconstructed
  * from the change log. Coverage: the change log from 2025-05-25 on core and
- * 2025-10-13 on HIP-3; hourly snapshots from 2026-06-07.
+ * 2025-10-13 on HIP-3; hourly snapshots from 2026-06-07; wallet funding
+ * payments from 2025-09-27 10:00 UTC on core and 2025-10-13 13:00 UTC on
+ * HIP-3.
  *
  * Every method returns `{ data, nextCursor, meta }`. Check `meta.asOf`,
  * `meta.source`, `meta.quality`, `meta.stale`, `meta.builtThrough` and
@@ -438,9 +469,62 @@ export class HyperliquidPositionsResource extends PositionsRoutes {
     return this.bulkPage(params);
   }
 
+  /**
+   * Funding one wallet paid or received over `[start, end)`: one row per
+   * position per hourly settlement, ordered by timestamp then symbol.
+   * `fundingAmount` is in the market's collateral, positive when received and
+   * negative when paid. `start` defaults to `end` minus 24 hours and `end` to
+   * now. The window is at most 31 days: a longer one is refused by the server
+   * with a 400 (`errorCode === 'invalid_parameter'`), so use
+   * {@link iterateFundingPayments} for longer ranges. A cursor is bound to its
+   * window, so page by hand with the same explicit `start` and `end` on every
+   * page; the SDK refuses a `cursor` without an `end`. Coverage starts
+   * 2025-09-27T10:00:00Z on core and 2025-10-13T13:00:00Z on HIP-3; a window
+   * that ends before then returns no rows, with `meta.coverageFrom` and
+   * `meta.notice`. Billed at 1 credit per 1,000 rows, at least 1 per request.
+   */
+  async fundingPayments(address: string, params?: FundingPaymentsParams): Promise<PositionsResponse<FundingPayment[]>> {
+    return this.page<FundingPayment[]>(
+      this.walletPath(address, '/funding'),
+      this.fundingQuery(params),
+      FundingPaymentArrayResponseSchema,
+    );
+  }
+
   /** Iterate every hourly position row of a wallet, following cursors. */
   iterateHistory(address: string, params: PositionsRangeParams): AsyncGenerator<Position, void, undefined> {
     return followCursor((cursor) => this.history(address, { ...params, cursor }), asRows, params.cursor);
+  }
+
+  /**
+   * Iterate every funding payment of a wallet over `[start, end)`. `start` and
+   * `end` are required, and `start` must be before `end`. The range is split
+   * into consecutive windows of at most 31 days, each window is walked to its
+   * last page, and the same filters go out on every request.
+   */
+  iterateFundingPayments(
+    address: string,
+    params: IterateFundingPaymentsParams,
+  ): AsyncGenerator<FundingPayment, void, undefined> {
+    return this.fundingSeries(address, params);
+  }
+
+  private async *fundingSeries(
+    address: string,
+    params: IterateFundingPaymentsParams,
+  ): AsyncGenerator<FundingPayment, void, undefined> {
+    const start = requiredMs(params?.start, 'start');
+    const end = requiredMs(params?.end, 'end');
+    if (start >= end) {
+      throw new RangeError('start must be before end');
+    }
+    for (let from = start; from < end; from += FUNDING_WINDOW_MS) {
+      const to = Math.min(from + FUNDING_WINDOW_MS, end);
+      yield* followCursor(
+        (cursor) => this.fundingPayments(address, { ...params, start: from, end: to, cursor }),
+        asRows,
+      );
+    }
   }
 
   /** Iterate every change-log leg of a wallet, following cursors. */
@@ -527,6 +611,21 @@ export class Hip3PositionsResource extends HyperliquidPositionsResource {
 
   override changes(address: string, params: Hip3PositionsRangeParams): Promise<PositionsResponse<PositionChange[]>> {
     return super.changes(address, params);
+  }
+
+  /** Funding payments of one wallet over `[start, end)`, optionally for one `dex`. HIP-3 symbols are dex-prefixed (`xyz:GOLD`). */
+  override fundingPayments(
+    address: string,
+    params?: Hip3FundingPaymentsParams,
+  ): Promise<PositionsResponse<FundingPayment[]>> {
+    return super.fundingPayments(address, params);
+  }
+
+  override iterateFundingPayments(
+    address: string,
+    params: IterateHip3FundingPaymentsParams,
+  ): AsyncGenerator<FundingPayment, void, undefined> {
+    return super.iterateFundingPayments(address, params);
   }
 
   override iterateHistory(address: string, params: Hip3PositionsRangeParams): AsyncGenerator<Position, void, undefined> {
