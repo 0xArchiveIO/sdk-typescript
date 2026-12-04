@@ -1283,7 +1283,7 @@ export type PositionSide = 'long' | 'short';
  * snapshot), `reconstructed` (an as-of state between snapshots, rebuilt from
  * the change log) or `changes` (change-log rows).
  */
-export type PositionsSource = 'snapshot' | 'reconstructed' | 'changes' | (string & {});
+export type PositionsSource = 'snapshot' | 'reconstructed' | 'changes' | 'funding' | (string & {});
 
 /**
  * Row or snapshot quality. `complete`, `partial` (for example a missing mark,
@@ -1629,6 +1629,90 @@ export interface PositionsRangeParams {
   cursor?: string;
   /** Rows per page (default 500, max 5,000). */
   limit?: number;
+}
+
+/** Whether a wallet received or paid a funding payment, or the payment was zero. */
+export type FundingDirection = 'received' | 'paid' | 'none' | (string & {});
+
+/**
+ * One hourly funding settlement of one position of a wallet. Decimals are
+ * strings. `positionSize`, `fundingRate` and `fundingAmount` are null when
+ * the source did not record them. `fundingAmount` is in the market's
+ * collateral (not every HIP-3 market settles in USDC). `blockNumber` is
+ * absent when unknown. HIP-3 rows carry `dex`, and their `symbol` and `coin`
+ * are dex-prefixed (for example `xyz:GOLD`).
+ */
+export interface FundingPayment {
+  /** Settlement time, RFC 3339 UTC. */
+  timestamp: string;
+  /** Market symbol (HIP-3: `dex:COIN`). */
+  symbol: string;
+  /** Alias of `symbol`. */
+  coin: string;
+  /** HIP-3 only: the dex of the market. */
+  dex?: string;
+  /** Signed position size at settlement, in base units. Negative is short. */
+  positionSize: string | null;
+  /** Hourly funding rate that settled, as a fraction. */
+  fundingRate: string | null;
+  /**
+   * The wallet's funding cash flow in the market's collateral, 6 decimals:
+   * positive when received, negative when paid.
+   */
+  fundingAmount: string | null;
+  /** `received` or `paid`, following the sign of `fundingAmount`; `none` when the payment rounds to zero. */
+  direction: FundingDirection;
+  /** Hyperliquid block of the settlement. Absent when unknown. */
+  blockNumber?: number;
+}
+
+/**
+ * Parameters for a wallet funding payments read over `[start, end)`. `start`
+ * defaults to `end` minus 24 hours and `end` defaults to now. A window longer
+ * than 31 days is refused by the server with a 400
+ * (`errorCode === 'invalid_parameter'`); use `iterateFundingPayments` for
+ * longer ranges.
+ */
+export interface FundingPaymentsParams {
+  /** Inclusive start. */
+  start?: PositionsTime;
+  /** Exclusive end. */
+  end?: PositionsTime;
+  /** Restrict to one market (HIP-3: the case-sensitive `dex:COIN`, for example `xyz:GOLD`). */
+  symbol?: string;
+  /**
+   * Opaque cursor from the previous page's `nextCursor`. It is bound to the
+   * window, so send it with the same explicit `start` and `end` and identical
+   * other parameters; the SDK refuses a cursor without an `end`.
+   */
+  cursor?: string;
+  /** Rows per page (default 500, max 5,000). */
+  limit?: number;
+}
+
+/** HIP-3 funding payments parameters (adds the dex filter). */
+export interface Hip3FundingPaymentsParams extends FundingPaymentsParams {
+  /** Restrict to one HIP-3 dex. */
+  dex?: string;
+}
+
+/**
+ * Parameters for `iterateFundingPayments`. `start` and `end` are required and
+ * may span more than 31 days. The range is split into consecutive windows of
+ * at most 31 days and each window is walked to its last page, so there is no
+ * `cursor`.
+ */
+export interface IterateFundingPaymentsParams extends Omit<FundingPaymentsParams, 'start' | 'end' | 'cursor'> {
+  /** Inclusive start. */
+  start: PositionsTime;
+  /** Exclusive end. */
+  end: PositionsTime;
+}
+
+/** HIP-3 parameters for `iterateFundingPayments` (adds the dex filter). */
+export interface IterateHip3FundingPaymentsParams extends IterateFundingPaymentsParams {
+  /** Restrict to one HIP-3 dex. */
+  dex?: string;
 }
 
 /** HIP-3 history and change-log parameters (adds the dex filter). */
