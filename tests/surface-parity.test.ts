@@ -4,10 +4,12 @@ import {
   Hip3OracleResource,
   Hip4QuestionsResource,
   OxArchive,
+  OxArchiveError,
   SymbolsResource,
+  VENUES,
   WalletsResource,
 } from '../src';
-import type { CvdParams, WsChannel, WsL2FullDepthBatch, WsL2FullDepthSnapshot } from '../src';
+import type { CvdParams, SymbolExchange, WsChannel, WsL2FullDepthBatch, WsL2FullDepthSnapshot } from '../src';
 import {
   bulkReplayEndError,
   bulkReplayMultiError,
@@ -425,6 +427,78 @@ describe('symbols', () => {
       displayTitle: 'BTC above 78,213 on May 3 at 06:00 UTC? Yes',
       isSettled: true,
     });
+  });
+
+  it('sends no exchange parameter unless one is given', async () => {
+    const fetchMock = stubFetch(ok([]), ok([]), ok([]));
+    const symbols = client().symbols;
+
+    await symbols.list();
+    await symbols.list({});
+    await symbols.list({ exchange: [] });
+
+    for (let call = 0; call < 3; call++) {
+      expect(requestAt(fetchMock, call).url.search).toBe('');
+    }
+  });
+
+  it('sends one venue as the exchange parameter', async () => {
+    const fetchMock = stubFetch(ok([{ symbol: 'xyz:XYZ100', exchange: 'hip3', data_types: ['trades'] }]));
+
+    const symbols = await client(true).symbols.list({ exchange: 'hip3' });
+
+    const { url } = requestAt(fetchMock);
+    expect(url.pathname).toBe('/v1/symbols');
+    expect(Object.fromEntries(url.searchParams)).toEqual({ exchange: 'hip3' });
+    expect(symbols).toEqual([{ symbol: 'xyz:XYZ100', exchange: 'hip3', dataTypes: ['trades'] }]);
+  });
+
+  it('sends several venues as one comma-separated exchange parameter', async () => {
+    const fetchMock = stubFetch(ok([]));
+    const venues: SymbolExchange[] = ['hip3', 'spot', 'rh-lighter'];
+
+    await client().symbols.list({ exchange: venues });
+
+    const { url } = requestAt(fetchMock);
+    expect(url.searchParams.getAll('exchange')).toEqual(['hip3,spot,rh-lighter']);
+  });
+
+  it('accepts every venue name, including the readonly VENUES list', async () => {
+    const fetchMock = stubFetch(ok([]));
+
+    await client().symbols.list({ exchange: VENUES });
+
+    expect(requestAt(fetchMock).url.searchParams.get('exchange')).toBe('hyperliquid,hip3,hip4,spot,lighter,rh-lighter');
+  });
+
+  it('throws an unknown venue as OxArchiveError with invalid_parameter', async () => {
+    stubFetch(
+      reply(
+        {
+          success: false,
+          code: 400,
+          error_code: 'invalid_parameter',
+          error: "Invalid exchange 'binance'. Use one of: hyperliquid, hip3, hip4, spot, lighter, rh-lighter.",
+          param: 'exchange',
+          valid_values: ['hyperliquid', 'hip3', 'hip4', 'spot', 'lighter', 'rh-lighter'],
+          request_id: 'r400',
+        },
+        400,
+      ),
+    );
+
+    const error = await client()
+      .symbols.list({ exchange: 'binance' as SymbolExchange })
+      .catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(OxArchiveError);
+    const e = error as OxArchiveError;
+    expect(e.status).toBe(400);
+    expect(e.errorCode).toBe('invalid_parameter');
+    expect(e.param).toBe('exchange');
+    expect(e.validValues).toEqual(['hyperliquid', 'hip3', 'hip4', 'spot', 'lighter', 'rh-lighter']);
+    expect(e.requestId).toBe('r400');
+    expect(e.message).toContain("Invalid exchange 'binance'");
   });
 });
 

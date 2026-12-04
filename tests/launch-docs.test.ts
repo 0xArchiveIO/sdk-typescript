@@ -11,13 +11,43 @@ const section = (text: string, start: string, end: string): string => {
   return text.slice(from, to);
 };
 
-describe('1.17.0 release surface', () => {
+describe('1.18.0 release surface', () => {
   const readme = readRepoFile('README.md');
   const changelog = readRepoFile('CHANGELOG.md');
   const pkg = JSON.parse(readRepoFile('package.json')) as { version: string };
 
   it('carries one aligned version', () => {
-    expect(pkg.version).toBe('1.17.0');
+    expect(pkg.version).toBe('1.18.0');
+    expect(changelog.indexOf('## 1.18.0')).toBeGreaterThanOrEqual(0);
+    expect(changelog.indexOf('## 1.18.0')).toBeLessThan(changelog.indexOf('## 1.17.0'));
+  });
+
+  it('documents the exchange filter on the symbol list', () => {
+    const symbols = section(readme, '### Symbol Universe', '### Web3 Authentication');
+    for (const text of [
+      "client.symbols.list({ exchange: 'hyperliquid' })",
+      "client.symbols.list({ exchange: ['lighter', 'rh-lighter'] })",
+      'comma-separated',
+      '`invalid_parameter`',
+      '`validValues`',
+    ]) {
+      expect(symbols).toContain(text);
+    }
+    const notes = section(changelog, '## 1.18.0', '## 1.17.0');
+    for (const text of ['`SymbolExchange`', '`SymbolsListParams`', '`invalid_parameter`', "`'rh-lighter'`", 'unchanged']) {
+      expect(notes).toContain(text);
+    }
+    for (const text of [symbols, notes]) {
+      expect(text).not.toContain('\u2014');
+    }
+  });
+});
+
+describe('1.17.0 release surface', () => {
+  const readme = readRepoFile('README.md');
+  const changelog = readRepoFile('CHANGELOG.md');
+
+  it('keeps its changelog entry in order', () => {
     expect(changelog.indexOf('## 1.17.0')).toBeGreaterThanOrEqual(0);
     expect(changelog.indexOf('## 1.17.0')).toBeLessThan(changelog.indexOf('## 1.16.0'));
   });

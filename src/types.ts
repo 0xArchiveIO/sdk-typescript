@@ -2831,6 +2831,22 @@ export interface SymbolEntry {
   isActive?: boolean | null;
 }
 
+/**
+ * A venue family to filter the symbol list by: `hyperliquid`, `hip3`, `hip4`,
+ * `spot`, `lighter` or `rh-lighter`, the values of {@link SymbolEntry.exchange}.
+ */
+export type SymbolExchange = Venue;
+
+/** Parameters for `client.symbols.list()`. */
+export interface SymbolsListParams {
+  /**
+   * Return only the entries of this venue family, or of any of these. Several
+   * venues are sent as one comma-separated `exchange` parameter. Omit it, or
+   * pass an empty list, to list every venue.
+   */
+  exchange?: SymbolExchange | readonly SymbolExchange[];
+}
+
 // =============================================================================
 // Capabilities
 // =============================================================================

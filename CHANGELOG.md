@@ -5,6 +5,22 @@ All notable changes to `@0xarchive/sdk` are documented in this file.
 The format is loosely based on Keep a Changelog, and the project follows
 semantic versioning.
 
+## 1.18.0 (Unreleased)
+
+### Added
+- `client.symbols.list({ exchange })` asks the API for the symbols of one
+  venue family or several, instead of downloading every venue and filtering
+  locally. `exchange` is a `SymbolExchange` (`'hyperliquid'`, `'hip3'`,
+  `'hip4'`, `'spot'`, `'lighter'` or `'rh-lighter'`) or a list of them, sent
+  as one comma-separated `exchange` query parameter on `GET /v1/symbols`.
+  The response shape is unchanged.
+- `list()` without parameters, or with an empty list, sends no `exchange`
+  parameter and returns every venue as before.
+- An unknown venue is refused by the API with HTTP 400 `invalid_parameter`,
+  thrown as `OxArchiveError` with `param` `'exchange'` and `validValues`
+  listing the accepted names.
+- The types `SymbolExchange` and `SymbolsListParams`.
+
 ## 1.17.0 (Unreleased)
 
 ### Added

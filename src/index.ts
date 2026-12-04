@@ -595,6 +595,8 @@ export type {
   WalletClassification,
   // Symbol universe
   SymbolEntry,
+  SymbolExchange,
+  SymbolsListParams,
   // Data Quality
   SystemStatusValue,
   ExchangeStatus,
