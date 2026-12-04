@@ -1473,13 +1473,20 @@ const client = new OxArchive({
 
 ### Symbol Universe
 
-`client.symbols.list()` returns every public symbol across the venue families (`exchange` is `hyperliquid`, `hip3`, `hip4`, `spot`, `lighter` or `rh-lighter`), with its coverage start and end, the data types it has, the earliest coverage per data type (`coverageByType`), and an estimated size per day per data type (`sizePerDay`). HIP-4 entries also carry the slug, outcome pair, display title and settlement state. `coverageByType` and `sizePerDay` are keyed by data type exactly as the API names them (for example `l4_orderbook`). The list is large, since every HIP-4 outcome side is an entry, so fetch it once and filter locally.
+`client.symbols.list()` returns every public symbol across the venue families (`exchange` is `hyperliquid`, `hip3`, `hip4`, `spot`, `lighter` or `rh-lighter`), with its coverage start and end, the data types it has, the earliest coverage per data type (`coverageByType`), and an estimated size per day per data type (`sizePerDay`). HIP-4 entries also carry the slug, outcome pair, display title and settlement state. `coverageByType` and `sizePerDay` are keyed by data type exactly as the API names them (for example `l4_orderbook`).
+
+The full list is large, since every HIP-4 outcome side is an entry. Pass `exchange` to have the API return only the venues you need: one venue, or a list sent as one comma-separated parameter. Leave it out for every venue. An unknown venue is refused with HTTP 400 `invalid_parameter`, thrown as an `OxArchiveError` whose `validValues` lists the accepted names. Cache the result rather than calling it per request.
 
 ```typescript
-const symbols = await client.symbols.list();
-const btc = symbols.find((s) => s.exchange === 'hyperliquid' && s.symbol === 'BTC');
+const hl = await client.symbols.list({ exchange: 'hyperliquid' });
+const btc = hl.find((s) => s.symbol === 'BTC');
 console.log(btc?.coverageFrom, btc?.dataTypes, btc?.coverageByType?.['trades']);
 
+// Several venues in one request
+const lighter = await client.symbols.list({ exchange: ['lighter', 'rh-lighter'] });
+
+// Every venue
+const symbols = await client.symbols.list();
 const liveHip4 = symbols.filter((s) => s.exchange === 'hip4' && s.isSettled === false);
 ```
 
@@ -2640,6 +2647,8 @@ import type {
   Hip4Question,
   WalletClassification,
   SymbolEntry,
+  SymbolExchange,
+  SymbolsListParams,
   // Trade intent, USDC flows, moving-average breadth, positioning
   TradeIntentBucket,
   UsdcFlowEvent,
