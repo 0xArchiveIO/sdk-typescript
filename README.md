@@ -89,6 +89,7 @@ These calls read today's data, apart from the instrument and pair lists. From No
 | First authenticated route | [Quick Start](https://docs.0xarchive.io/quickstart) |
 | SDK install and route docs | [SDK docs](https://docs.0xarchive.io/sdks) |
 | Claude Code, ChatGPT Codex, and coding-agent workflows | [AI Clients](https://docs.0xarchive.io/ai-clients) |
+| Runnable scripts: candles to CSV, funding history, the L4 order book, liquidations | [examples/](https://github.com/0xArchiveIO/sdk-typescript/tree/master/examples) |
 | Example notebooks | [Examples](https://github.com/0xArchiveIO/examples) |
 | File-based historical pulls | [Data Catalog](https://www.0xarchive.io/data) |
 | Route contract and machine context | [OpenAPI](https://www.0xarchive.io/openapi.json), [llms.txt](https://www.0xarchive.io/llms.txt) |
