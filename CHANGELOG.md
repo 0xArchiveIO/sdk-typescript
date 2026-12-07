@@ -5,6 +5,13 @@ All notable changes to `@0xarchive/sdk` are documented in this file.
 The format is loosely based on Keep a Changelog, and the project follows
 semantic versioning.
 
+## Unreleased
+
+### Fixed
+- Live WebSocket trades, liquidations and Lighter trade legs that arrive
+  without a price or size are now dropped, instead of decoding as `'0'`. A
+  reported zero still decodes as `'0'`, so the two can no longer be confused.
+
 ## 1.18.0 (Unreleased)
 
 ### Added
@@ -20,11 +27,6 @@ semantic versioning.
   thrown as `OxArchiveError` with `param` `'exchange'` and `validValues`
   listing the accepted names.
 - The types `SymbolExchange` and `SymbolsListParams`.
-
-### Fixed
-- Live WebSocket trades, liquidations and Lighter trade legs that arrive
-  without a price or size are now dropped, instead of decoding as `'0'`. A
-  reported zero still decodes as `'0'`, so the two can no longer be confused.
 
 ## 1.17.0 (Unreleased)
 
