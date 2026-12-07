@@ -580,6 +580,17 @@ function isLiveShapedBook(raw: unknown): boolean {
  * Raw format: { px, sz, side, time, hash, tid, users: [maker, taker] }
  * SDK format: { coin, side, price, size, timestamp, tx_hash, trade_id, maker_address, taker_address }
  */
+/**
+ * Return a reported price or size, or throw when the frame omits it. A missing
+ * value is not a zero: '0' would be indistinguishable from a reported zero, so
+ * the frame is dropped instead (the message handler discards frames that throw).
+ */
+function requiredNumber(value: unknown, field: string, what: string): string {
+  if (typeof value === 'string' && value !== '') return value;
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value);
+  throw new Error(`${what} frame without ${field}`);
+}
+
 function transformTrade(coin: string, raw: Record<string, unknown>): Trade {
   // Check if already in SDK format (from REST API or historical replay)
   if ('price' in raw && 'size' in raw) {
@@ -606,8 +617,8 @@ function transformTrade(coin: string, raw: Record<string, unknown>): Trade {
   return {
     coin,
     side: (side === 'A' || side === 'B' ? side : 'B') as 'A' | 'B',
-    price: px ?? '0',
-    size: sz ?? '0',
+    price: requiredNumber(px, 'px', 'trade'),
+    size: requiredNumber(sz, 'sz', 'trade'),
     timestamp: time ? new Date(time).toISOString() : new Date().toISOString(),
     txHash: hash,
     tradeId: tid,
@@ -638,8 +649,8 @@ function transformLighterLiveTrade(coin: string, raw: LighterLiveTrade): Trade {
   const trade: Trade = {
     coin,
     side: raw.side === 'A' ? 'A' : 'B',
-    price: raw.px ?? '0',
-    size: raw.sz ?? '0',
+    price: requiredNumber(raw.px, 'px', 'Lighter trade'),
+    size: requiredNumber(raw.sz, 'sz', 'Lighter trade'),
     timestamp: typeof raw.time === 'number' ? new Date(raw.time).toISOString() : new Date().toISOString(),
   };
   if (typeof raw.tid === 'number') trade.tradeId = raw.tid;
