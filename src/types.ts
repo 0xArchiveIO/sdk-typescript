@@ -2908,10 +2908,9 @@ export interface SportsCoverageParams {
  * Parameters for one page of sports events (`client.sports.events.list()`).
  *
  * The window is on the scheduled start: `start` defaults to 24 hours before
- * now and `end` to 8 days after `start`, both inclusive. A cursor is bound to
- * the window it was issued for, so page with the same explicit `start` (and
- * `end`, if you set one) on every page; the SDK refuses a `cursor` without
- * `start`.
+ * now and `end` to 8 days after `start`, both inclusive. To page, pass the
+ * previous page's `nextCursor` as `cursor` with the same filters; `start` and
+ * `end` can be left out, because the cursor carries the window.
  */
 export interface SportsEventsParams {
   /** League id from `client.sports.leagues.list()` (for example `'nfl'`). */
@@ -2924,7 +2923,7 @@ export interface SportsEventsParams {
   start?: Timestamp;
   /** Latest scheduled start, inclusive (Unix ms, ISO 8601 string or `Date`). Defaults to 8 days after `start`. */
   end?: Timestamp;
-  /** The previous page's `nextCursor`, passed back unchanged with the same filters. */
+  /** The previous page's `nextCursor`, passed back unchanged with the same filters. It carries the window. */
   cursor?: string;
   /** Events per page, 1 to 1000 (default 100). */
   limit?: number;
@@ -2959,9 +2958,9 @@ export interface SportsOddsParams extends SportsOddsCurrentParams {
  * Parameters for one page of an event's odds history
  * (`client.sports.odds.history()`).
  *
- * `end` defaults to now and `start` to 24 hours before `end`. A cursor is
- * bound to the window it was issued for, so page with the same explicit
- * `end` on every page; the SDK refuses a `cursor` without `end`.
+ * `end` defaults to now and `start` to 24 hours before `end`. To page, pass
+ * the previous page's `nextCursor` as `cursor` with the same filters; `start`
+ * and `end` can be left out, because the cursor carries the window.
  */
 export interface SportsOddsHistoryParams {
   /** Only this market; default every market. */

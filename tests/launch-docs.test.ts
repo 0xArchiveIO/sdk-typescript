@@ -40,7 +40,7 @@ describe('1.19.0 release surface', () => {
       '`feeAdjusted`',
       '`collected: false`',
       '`meta.notice`',
-      'refuses a `cursor`',
+      'the cursor carries the window',
       '1 credit per call',
       '1 credit per 1,000 rows, at least 1 per call',
       'Free included',

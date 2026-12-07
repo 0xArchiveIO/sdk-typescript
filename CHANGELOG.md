@@ -33,9 +33,11 @@ semantic versioning.
   - `sports.odds.history(eventId, { market, venues, outcomes, start, end, cursor, limit })`
     returns one page of every price change over a window, and
     `sports.odds.iterateHistory()` follows every page.
-- A sports cursor is bound to its window, so the SDK refuses a `cursor`
-  without `start` on `events.list()` and without `end` on `odds.history()`.
-  The iterators fix the window before the first request.
+- To page the sports events and odds history, pass `nextCursor` as `cursor`
+  with the same filters; `start` and `end` can be left out, because the
+  cursor carries the window. A different window sent with a cursor is refused
+  with `invalid_cursor`. The iterators fix the window before the first
+  request.
 - Every plan, Free included, can call every sports route; Free is limited by
   its monthly credits and 30 days of history. The catalogs, one event and
   the odds at an instant cost 1 credit per call; odds history costs 1 credit

@@ -1535,7 +1535,7 @@ const liveHip4 = symbols.filter((s) => s.exchange === 'hip4' && s.isSettled === 
 
 A venue that was not collecting at the instant has `collected: false` and no prices, and `meta.notice` says why. A history window that overlaps a coverage gap names it in `meta.notice`, and a window that ends before coverage is empty, with `meta.coverageFrom`. Each venue's coverage begins at its `availableFrom` in `sports.venues.list()`.
 
-Events default to scheduled starts from 24 hours ago to 8 days after `start`, and history to the 24 hours before now. A cursor is bound to its window, so page events with an explicit `start` and history with an explicit `end`; the SDK refuses a `cursor` without them. `events.iterate()` and `odds.iterateHistory()` fix the window before the first request and follow `nextCursor` through short and empty pages.
+Events default to scheduled starts from 24 hours ago to 8 days after `start`, and history to the 24 hours before now. To page, pass `nextCursor` as `cursor` with the same filters; `start` and `end` can be left out, because the cursor carries the window, and a different window sent with a cursor is refused with `invalid_cursor`. `events.iterate()` and `odds.iterateHistory()` fix the window before the first request and follow `nextCursor` through short and empty pages.
 
 Every plan, Free included, can call every sports route; Free is limited by its monthly credits and 30 days of history. The catalogs (`leagues.list()`, `venues.list()`, `coverage.get()`, `events.list()`), one event (`events.get()`) and the odds at an instant (`odds.current()`, `odds.get()`) cost 1 credit per call, every venue included. Odds history costs 1 credit per 1,000 rows, at least 1 per call.
 

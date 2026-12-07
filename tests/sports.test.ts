@@ -416,19 +416,23 @@ describe('sports.events', () => {
     expect(e.venues[0]).toEqual({ venue: 'kalshi', venueEventId: 'KXNFLGAME-26DEC07BUFKC', method: 'external_id', confidence: 1 });
   });
 
-  it('list() passes a cursor back with the same window', async () => {
+  it('list() sends a cursor alone unchanged, with no window added', async () => {
     const fetchMock = stubFetch(ok([], { has_more: false }));
-    const page = await client().sports.events.list({ start: START, cursor: 'se1.page2' });
-    expect(queryAt(fetchMock)).toEqual({ start: String(START_MS), cursor: 'se1.page2' });
+    const page = await client().sports.events.list({ cursor: 'se1.page2' });
+    expect(queryAt(fetchMock)).toEqual({ cursor: 'se1.page2' });
     expect(page.hasMore).toBe(false);
     expect(page.nextCursor).toBeUndefined();
   });
 
-  it('list() refuses a cursor without start, and bad values, before sending', async () => {
+  it('list() sends a cursor with the filters and the window as given', async () => {
+    const fetchMock = stubFetch(ok([], { has_more: false }));
+    await client().sports.events.list({ league: 'nfl', start: START, cursor: 'se1.page2' });
+    expect(queryAt(fetchMock)).toEqual({ league: 'nfl', start: String(START_MS), cursor: 'se1.page2' });
+  });
+
+  it('list() refuses bad values before sending', async () => {
     const fetchMock = stubFetch();
     const events = client().sports.events;
-    await expect(events.list({ cursor: 'se1.x' })).rejects.toThrow(TypeError);
-    await expect(events.list({ cursor: 'se1.x' })).rejects.toThrow(/start is required with a cursor/);
     await expect(events.list({ status: 'over' as never })).rejects.toThrow(RangeError);
     await expect(events.list({ limit: 0 })).rejects.toThrow(/limit must be an integer from 1 to 1000/);
     await expect(events.list({ limit: 1001 })).rejects.toThrow(RangeError);
@@ -621,12 +625,12 @@ describe('sports.odds', () => {
     expect(page.data[1]).toMatchObject({ kind: 'change', prob: 0.51, observedAtMs: 1796655601000 });
   });
 
-  it('history() refuses a cursor without end, and passes one back with it', async () => {
-    const fetchMock = stubFetch(ok([], { has_more: false }));
-    await expect(client().sports.odds.history(EVENT_ID, { cursor: 'sh1.x' })).rejects.toThrow(/end is required with a cursor/);
-    expect(fetchMock).not.toHaveBeenCalled();
-    await client().sports.odds.history(EVENT_ID, { end: END, cursor: 'sh1.x' });
-    expect(queryAt(fetchMock)).toEqual({ end: String(END_MS), cursor: 'sh1.x' });
+  it('history() sends a cursor alone unchanged, with no window added', async () => {
+    const fetchMock = stubFetch(ok([], { has_more: false }), ok([], { has_more: false }));
+    await client().sports.odds.history(EVENT_ID, { cursor: 'sh1.x' });
+    expect(queryAt(fetchMock, 0)).toEqual({ cursor: 'sh1.x' });
+    await client().sports.odds.history(EVENT_ID, { venues: ['kalshi'], market: 'spread', end: END, cursor: 'sh1.x' });
+    expect(queryAt(fetchMock, 1)).toEqual({ market: 'spread', venues: 'kalshi', end: String(END_MS), cursor: 'sh1.x' });
   });
 
   it('history() reads a window before coverage as an empty page with coverageFrom', async () => {

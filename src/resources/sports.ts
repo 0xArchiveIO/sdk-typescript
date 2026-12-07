@@ -159,11 +159,11 @@ export class SportsEventsResource {
    * matched. Only events at least one served venue lists.
    *
    * The window is on the scheduled start: by default from 24 hours before
-   * now to 8 days after `start`. While `nextCursor` is set, pass it back with
-   * the same filters and the same explicit `start`, and stop when it is
-   * absent: a page can be short, or empty, and still have more to follow. The
-   * SDK refuses a `cursor` without `start`, because the default `start` moves
-   * with the clock and the API binds a cursor to its window.
+   * now to 8 days after `start`. While `nextCursor` is set, pass it back as
+   * `cursor` with the same filters, and stop when it is absent: a page can be
+   * short, or empty, and still have more to follow. `start` and `end` can be
+   * left out on those pages, because the cursor carries the window; a
+   * different window sent with a cursor is refused with `invalid_cursor`.
    * 1 credit per call.
    *
    * @param params - `league`, `status`, `venue`, the window, cursor and page size (default 100, max 1000)
@@ -171,12 +171,6 @@ export class SportsEventsResource {
    */
   async list(params: SportsEventsParams = {}): Promise<SportsResponse<SportsEvent[]>> {
     checkEventsParams(params);
-    if (params.cursor && (params.start === undefined || params.start === null)) {
-      throw new TypeError(
-        'start is required with a cursor: a sports events cursor is bound to its window, ' +
-          'so send the same start (and end) on every page, or use events.iterate()',
-      );
-    }
     const response = await this.http.get<ApiResponse<SportsEvent[]>>(
       `${this.basePath}/events`,
       {
@@ -275,11 +269,11 @@ export class SportsOddsResource {
    * window are named in `meta.notice`.
    *
    * `end` defaults to now and `start` to 24 hours before `end`. While
-   * `nextCursor` is set, pass it back with the same filters and the same
-   * explicit `end`, and stop when it is absent. The SDK refuses a `cursor`
-   * without `end`, because the default `end` moves with the clock and the
-   * API binds a cursor to its window. 1 credit per 1,000 rows, at least 1
-   * per call.
+   * `nextCursor` is set, pass it back as `cursor` with the same filters, and
+   * stop when it is absent. `start` and `end` can be left out on those pages,
+   * because the cursor carries the window; a different window sent with a
+   * cursor is refused with `invalid_cursor`. 1 credit per 1,000 rows, at
+   * least 1 per call.
    *
    * @param eventId - Canonical event id (UUID) from `events.list()`
    * @param params - `market`, `venues`, `outcomes`, the window, cursor and page size (default 1000, max 5000)
@@ -291,12 +285,6 @@ export class SportsOddsResource {
   ): Promise<SportsResponse<SportsOddsHistoryRow[]>> {
     const path = `${this.basePath}/odds/${eventPath(eventId)}/history`;
     checkHistoryParams(params);
-    if (params.cursor && (params.end === undefined || params.end === null)) {
-      throw new TypeError(
-        'end is required with a cursor: a sports odds history cursor is bound to its window, ' +
-          'so send the same start and end on every page, or use odds.iterateHistory()',
-      );
-    }
     const response = await this.http.get<ApiResponse<SportsOddsHistoryRow[]>>(
       path,
       {
