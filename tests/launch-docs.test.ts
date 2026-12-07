@@ -17,7 +17,9 @@ describe('1.18.0 release surface', () => {
   const pkg = JSON.parse(readRepoFile('package.json')) as { version: string };
 
   it('carries one aligned version', () => {
-    expect(pkg.version).toBe('1.18.0');
+    expect(pkg.version).toBe('1.18.1');
+    expect(changelog.indexOf('## 1.18.1')).toBeGreaterThanOrEqual(0);
+    expect(changelog.indexOf('## 1.18.1')).toBeLessThan(changelog.indexOf('## 1.18.0'));
     expect(changelog.indexOf('## 1.18.0')).toBeGreaterThanOrEqual(0);
     expect(changelog.indexOf('## 1.18.0')).toBeLessThan(changelog.indexOf('## 1.17.0'));
   });

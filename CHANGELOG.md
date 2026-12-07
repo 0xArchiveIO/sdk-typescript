@@ -7,12 +7,14 @@ semantic versioning.
 
 ## Unreleased
 
+## 1.18.1 (2026-12-07)
+
 ### Fixed
 - Live WebSocket trades, liquidations and Lighter trade legs that arrive
   without a price or size are now dropped, instead of decoding as `'0'`. A
   reported zero still decodes as `'0'`, so the two can no longer be confused.
 
-## 1.18.0 (Unreleased)
+## 1.18.0 (2026-12-04)
 
 ### Added
 - `client.symbols.list({ exchange })` asks the API for the symbols of one
@@ -28,7 +30,7 @@ semantic versioning.
   listing the accepted names.
 - The types `SymbolExchange` and `SymbolsListParams`.
 
-## 1.17.0 (Unreleased)
+## 1.17.0 (not published separately; included in 1.18.0)
 
 ### Added
 - Wallet funding payments on Hyperliquid core and HIP-3:
@@ -56,7 +58,7 @@ semantic versioning.
   `FundingPayment`, `FundingDirection` and each method's parameter type, and
   `'funding'` as a `PositionsSource` value.
 
-## 1.16.0 (Unreleased)
+## 1.16.0 (2026-12-01)
 
 ### Added
 - The momentum factor on Hyperliquid core perps, included with the Build,
