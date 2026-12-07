@@ -21,6 +21,11 @@ semantic versioning.
   listing the accepted names.
 - The types `SymbolExchange` and `SymbolsListParams`.
 
+### Fixed
+- Live WebSocket trades, liquidations and Lighter trade legs that arrive
+  without a price or size are now dropped, instead of decoding as `'0'`. A
+  reported zero still decodes as `'0'`, so the two can no longer be confused.
+
 ## 1.17.0 (Unreleased)
 
 ### Added
