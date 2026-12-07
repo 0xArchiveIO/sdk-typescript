@@ -13,7 +13,7 @@
 
 Put Hyperliquid and Lighter market data in a Node service, dashboard or agent backend: typed REST calls, live WebSocket streams, historical replay and signed webhooks from one package.
 
-0xArchive is granular market data infrastructure for two venues: Hyperliquid and Lighter. Hyperliquid includes core perps (`/v1/hyperliquid`), HIP-3 builder perps (`/v1/hyperliquid/hip3`), HIP-4 outcome markets (`/v1/hyperliquid/hip4`), and Hyperliquid Spot (`/v1/hyperliquid/spot`). Lighter has two deployments: mainnet (`/v1/lighter`) and Robinhood Chain (`/v1/rh-lighter`). In this SDK these map to `client.hyperliquid`, `client.hyperliquid.hip3`, `client.hyperliquid.hip4`, `client.spot`, `client.lighter`, and `client.rhLighter`. [Account positions](#account-positions) are available on `client.hyperliquid`, `client.hyperliquid.hip3`, `client.lighter`, and `client.rhLighter`.
+0xArchive is granular market data infrastructure for two venues: Hyperliquid and Lighter. Hyperliquid includes core perps (`/v1/hyperliquid`), HIP-3 builder perps (`/v1/hyperliquid/hip3`), HIP-4 outcome markets (`/v1/hyperliquid/hip4`), and Hyperliquid Spot (`/v1/hyperliquid/spot`). Lighter has two deployments: mainnet (`/v1/lighter`) and Robinhood Chain (`/v1/rh-lighter`). In this SDK these map to `client.hyperliquid`, `client.hyperliquid.hip3`, `client.hyperliquid.hip4`, `client.spot`, `client.lighter`, and `client.rhLighter`. [Account positions](#account-positions) are available on `client.hyperliquid`, `client.hyperliquid.hip3`, `client.lighter`, and `client.rhLighter`. [Sports odds](#sports-odds), main game lines matched across venues, are on `client.sports`.
 
 ## Highlights
 
@@ -111,6 +111,8 @@ Dates are the first served instant of each dataset, as `client.capabilities()` r
 
 **Build-and-above datasets** (Build, Pro, Scale and Enterprise plans): trade intent hourly intervals from 2025-05-25 15:00 on Hyperliquid and 2025-10-13 12:00 on HIP-3; USDC flows from 2025-09-27 09:33; breadth above the n-day moving average from 2025-03-27 (Hyperliquid, n = 5) and 2025-12-27 (HIP-3, n = 5); positioning for the current window only; the momentum factor (Hyperliquid core) from 2025-05-24 01:00. See [Build-and-above datasets](#build-and-above-datasets).
 
+**Sports odds** coverage begins per venue: `client.sports.venues.list()` returns each venue's first served instant (`availableFrom`). See [Sports Odds](#sports-odds).
+
 For the first served instant of every venue and datatype, and which WebSocket channels stream live and replay, call [`client.capabilities()`](#capabilities).
 
 ## Free Plan
@@ -181,6 +183,8 @@ console.log(hip3Trades?.availableFrom, hip3Trades?.pageLimit, hip3Trades?.restRo
 // Channels that replay, and those replayed in bulk (L4 and full depth)
 const replayable = rows.filter((r) => r.replay).flatMap((r) => r.wsChannels);
 ```
+
+The sports odds rows (`sports_events` and `sports_odds`) belong to no single venue, so their `venue` is `all`.
 
 The WebSocket client checks channels against `WS_CHANNEL_CAPABILITIES`, a table that mirrors this endpoint, so a live subscription or replay the API does not offer is refused before it is sent.
 
@@ -1510,6 +1514,58 @@ const symbols = await client.symbols.list();
 const liveHip4 = symbols.filter((s) => s.exchange === 'hip4' && s.isSettled === false);
 ```
 
+### Sports Odds
+
+`client.sports` serves main game lines (moneyline, spread and total) across the leagues in `client.sports.leagues.list()`, from every venue in `client.sports.venues.list()`, matched to one canonical event per game. Each price is the venue's own number (`priceNative` in `priceFormat`) with its implied probability (`prob`), decimal and American odds, the best bid where the venue quotes one (`bidProb`), and the fee-inclusive price with its basis (`feeAdjusted`), computed when you read from the fee schedule in force at the price's time. `time` is the venue's (or the chain's) time of a price, null when the venue sends none; `observedAt` is when it was received. HIP-4 prices also carry the block (`bn`, `blockTime`).
+
+| Method | Route | Returns |
+| --- | --- | --- |
+| `sports.leagues.list()` | `GET /v1/sports/leagues` | Leagues at least one venue lists, with those venues |
+| `sports.venues.list()` | `GET /v1/sports/venues` | Venues: kind, price format, clock, fee schedule and first served instant (`availableFrom`) |
+| `sports.coverage.get({ venues?, start?, end? })` | `GET /v1/sports/coverage` | Each venue's first served instant and its coverage gaps in a window (default the last 30 days) |
+| `sports.events.list({ league?, status?, venue?, start?, end?, cursor?, limit? })` | `GET /v1/sports/events` | One page of events by scheduled start, each with the venue listings matched to it |
+| `sports.events.iterate({ league?, status?, venue?, start?, end?, limit? })` | `GET /v1/sports/events` | Every event of the window, following the cursor |
+| `sports.events.get(eventId)` | `GET /v1/sports/events/{event_id}` | One event, its venue listings, and the current main line of every market on every venue |
+| `sports.odds.current(eventId, { market?, venues?, lines?, outcomes? })` | `GET /v1/sports/odds/{event_id}` | Each venue's prices now |
+| `sports.odds.get(eventId, { timestamp?, market?, venues?, lines?, outcomes? })` | `GET /v1/sports/odds/{event_id}` | Each venue's prices at an instant |
+| `sports.odds.history(eventId, { market?, venues?, outcomes?, start?, end?, cursor?, limit? })` | `GET /v1/sports/odds/{event_id}/history` | One page of every price change over a window |
+| `sports.odds.iterateHistory(eventId, { market?, venues?, outcomes?, start?, end?, limit? })` | `GET /v1/sports/odds/{event_id}/history` | Every price change of the window, following the cursor |
+
+`market` is `moneyline` (the 2-way or 3-way game winner), `spread` or `total`. `venues` is one venue slug from `sports.venues.list()` or a list of them, sent as one comma-separated value; leave it out for every venue. By default each market's main line is returned: on a contract ladder, the rung whose home (spread) or over (total) probability is nearest 0.5. `lines: 'all'` returns every line, each with `main` set. Spread lines are keyed by the home team's handicap. `outcomes: 'all'` adds the outcomes that are not on a canonical line (the NO side of a moneyline, of a 3-way market, or at a line that can push): in `otherOutcomes` on the odds methods and as rows on history.
+
+A venue that was not collecting at the instant has `collected: false` and no prices, and `meta.notice` says why. A history window that overlaps a coverage gap names it in `meta.notice`, and a window that ends before coverage is empty, with `meta.coverageFrom`. Each venue's coverage begins at its `availableFrom` in `sports.venues.list()`.
+
+Events default to scheduled starts from 24 hours ago to 8 days after `start`, and history to the 24 hours before now. To page, pass `nextCursor` as `cursor` with the same filters; `start` and `end` can be left out, because the cursor carries the window, and a different window sent with a cursor is refused with `invalid_cursor`. `events.iterate()` and `odds.iterateHistory()` fix the window before the first request and follow `nextCursor` through short and empty pages.
+
+Every plan, Free included, can call every sports route; Free is limited by its monthly credits and 30 days of history. The catalogs (`leagues.list()`, `venues.list()`, `coverage.get()`, `events.list()`), one event (`events.get()`) and the odds at an instant (`odds.current()`, `odds.get()`) cost 1 credit per call, every venue included. Odds history costs 1 credit per 1,000 rows, at least 1 per call.
+
+An event id that does not exist is HTTP 404 `not_found`; for an event merged into another, the error's `body.mergedInto` names the event to use. A venue that is not served is HTTP 400 `invalid_parameter`, thrown as an `OxArchiveError` whose `validValues` lists the venues served.
+
+```typescript
+const venues = await client.sports.venues.list();
+console.log(venues.map((v) => `${v.venue} from ${v.availableFrom}`));
+
+const { data: games } = await client.sports.events.list({ league: 'nfl', status: 'scheduled' });
+const game = games[0];
+
+const { data: odds, meta } = await client.sports.odds.current(game.eventId, { market: 'moneyline' });
+for (const venue of odds.venues) {
+  if (!venue.collected) continue; // meta.notice says why
+  for (const line of venue.markets) {
+    for (const o of line.outcomes) {
+      console.log(venue.venue, line.marketType, o.side, o.prob, o.american, o.feeAdjusted?.prob);
+    }
+  }
+}
+console.log(meta.asOf, meta.notice);
+
+// Every price change over the last 6 hours, every page
+const end = Date.now();
+for await (const row of client.sports.odds.iterateHistory(game.eventId, { start: end - 6 * 3_600_000, end })) {
+  console.log(row.observedAt ?? row.time, row.venue, row.marketType, row.side, row.line, row.prob, row.kind);
+}
+```
+
 ### Web3 Authentication
 
 Get API keys programmatically using an Ethereum wallet. No browser or email required.
@@ -2680,6 +2736,18 @@ import type {
   MomentumScore,
   MomentumReturn,
   MomentumHolding,
+  // Sports odds
+  SportsLeague,
+  SportsVenue,
+  SportsVenueCoverage,
+  SportsEvent,
+  SportsEventDetail,
+  SportsOdds,
+  SportsVenueOdds,
+  SportsMarketLine,
+  SportsOutcome,
+  SportsOddsHistoryRow,
+  SportsResponse,
   // Webhooks
   WebhookEvent,
   WebhookEndpoint,

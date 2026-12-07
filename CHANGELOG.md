@@ -7,6 +7,53 @@ semantic versioning.
 
 ## Unreleased
 
+## 1.19.0 (Unreleased)
+
+### Added
+- Sports odds on `client.sports`: main game lines (moneyline, spread and
+  total) matched across venues, one canonical event per game.
+  - `sports.leagues.list()` and `sports.venues.list()`: the leagues and the
+    venues served, each venue with its kind, price format, clock, fee
+    schedule and first served instant (`availableFrom`).
+  - `sports.coverage.get({ venues, start, end })`: each venue's first served
+    instant and its coverage gaps in a window (`not_collected` or
+    `incomplete`).
+  - `sports.events.list({ league, status, venue, start, end, cursor, limit })`
+    returns one page of events by scheduled start with the venue listings
+    matched to each, and `sports.events.iterate()` follows every page.
+    `sports.events.get(eventId)` returns one event with each venue's listing
+    and the current main line of every market on every venue.
+  - `sports.odds.current(eventId, { market, venues, lines, outcomes })` and
+    `sports.odds.get(eventId, { timestamp, ... })`: each venue's prices now
+    or at an instant. Every price carries the venue's own number
+    (`priceNative`, `priceFormat`), the implied probability (`prob`), decimal
+    and American odds, the best bid (`bidProb`), the fee-inclusive price
+    with its basis (`feeAdjusted`), and its clocks (`time`, `observedAt`;
+    `bn` and `blockTime` on HIP-4).
+  - `sports.odds.history(eventId, { market, venues, outcomes, start, end, cursor, limit })`
+    returns one page of every price change over a window, and
+    `sports.odds.iterateHistory()` follows every page.
+- To page the sports events and odds history, pass `nextCursor` as `cursor`
+  with the same filters; `start` and `end` can be left out, because the
+  cursor carries the window. A different window sent with a cursor is refused
+  with `invalid_cursor`. The iterators fix the window before the first
+  request.
+- Every plan, Free included, can call every sports route; Free is limited by
+  its monthly credits and 30 days of history. The catalogs, one event and
+  the odds at an instant cost 1 credit per call; odds history costs 1 credit
+  per 1,000 rows, at least 1 per call.
+- `meta.eventId` on per-event sports responses, the `SportsResponse` type
+  (data with its `meta`), Zod schemas for every sports response (used when
+  `validate: true`), the sports types, and the constants `SPORTS_MARKETS`,
+  `SPORTS_EVENT_STATUSES`, `SPORTS_EVENTS_MAX_LIMIT` and
+  `SPORTS_HISTORY_MAX_LIMIT`.
+
+### Fixed
+- `client.capabilities()` with `validate: true` accepts the rows that belong
+  to no single venue, whose `venue` is `all` (the sports odds rows,
+  `sports_events` and `sports_odds`). `Capability.venue` is now typed
+  `CapabilityVenue`, which is `Venue` or `'all'`.
+
 ## 1.18.1 (2026-12-07)
 
 ### Fixed

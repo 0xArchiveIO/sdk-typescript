@@ -41,6 +41,8 @@ export interface ApiMeta {
   symbol?: string;
   /** The venue the response is for. Set on per-symbol routes. */
   venue?: Venue;
+  /** Sports odds: the canonical sports event the response describes. Set on per-event routes. */
+  eventId?: string;
   /** Coverage start date (ISO 8601), present when the requested window ends before the symbol's coverage begins */
   coverageFrom?: string;
   /** Advisory notice explaining an empty response (e.g. window predates coverage) */
@@ -72,7 +74,7 @@ export interface ApiMeta {
   /**
    * The instant (RFC 3339 UTC) the returned state describes. On account
    * positions it is taken from the data; on positioning it is the close the
-   * window ends at.
+   * window ends at; on sports odds it is the instant the prices describe.
    */
   asOf?: string;
   /** Account positions: the committed snapshot (RFC 3339 UTC) the response was read from. */
@@ -2848,6 +2850,436 @@ export interface SymbolsListParams {
 }
 
 // =============================================================================
+// Sports Odds Types
+// =============================================================================
+
+/**
+ * A market filter on the sports odds routes: `moneyline` (the game winner,
+ * 2-way or 3-way), `spread` or `total`.
+ */
+export type SportsMarket = 'moneyline' | 'spread' | 'total';
+
+/** A sports market's type as the API returns it. `moneyline_3way` is a game winner where a draw is a settled result. */
+export type SportsMarketType = 'moneyline' | 'moneyline_3way' | 'spread' | 'total';
+
+/** A canonical sports event's status. */
+export type SportsEventStatus = 'scheduled' | 'live' | 'final' | 'postponed' | 'cancelled';
+
+/** A canonical outcome: the home or away team, a draw, or over or under a total. */
+export type SportsSide = 'home' | 'away' | 'draw' | 'over' | 'under';
+
+/** An outcome's trading status. */
+export type SportsOutcomeStatus = 'open' | 'suspended' | 'closed' | 'settled' | 'removed';
+
+/** Whether a price was quoted before the game (`pre`) or during it (`live`). */
+export type SportsPhase = 'unknown' | 'pre' | 'live';
+
+/** The unit a venue quotes prices in (`priceNative`). */
+export type SportsPriceFormat = 'none' | 'probability' | 'decimal' | 'american';
+
+/** `main` (default): each market's main line only. `all`: every line, each marked `main` or not. */
+export type SportsLines = 'main' | 'all';
+
+/**
+ * `canonical` (default): only outcomes on a canonical line. `all`: also the
+ * outcomes that are not (the NO side of a moneyline, of a 3-way market, or at
+ * a line that can push).
+ */
+export type SportsOutcomes = 'canonical' | 'all';
+
+/**
+ * Sports venues to read: one venue slug from `client.sports.venues.list()`
+ * (for example `'kalshi'`), or a list of them, sent as one comma-separated
+ * `venues` parameter. Omit it for every venue served.
+ */
+export type SportsVenues = string | readonly string[];
+
+/** Parameters for `client.sports.coverage.get()`. */
+export interface SportsCoverageParams {
+  /** Venues to report on; default every venue served. */
+  venues?: SportsVenues;
+  /** Window start (Unix ms, ISO 8601 string or `Date`). Defaults to 30 days before `end`. */
+  start?: Timestamp;
+  /** Window end (Unix ms, ISO 8601 string or `Date`). Defaults to now. */
+  end?: Timestamp;
+}
+
+/**
+ * Parameters for one page of sports events (`client.sports.events.list()`).
+ *
+ * The window is on the scheduled start: `start` defaults to 24 hours before
+ * now and `end` to 8 days after `start`, both inclusive. To page, pass the
+ * previous page's `nextCursor` as `cursor` with the same filters; `start` and
+ * `end` can be left out, because the cursor carries the window.
+ */
+export interface SportsEventsParams {
+  /** League id from `client.sports.leagues.list()` (for example `'nfl'`). */
+  league?: string;
+  /** Keep only events in this status. */
+  status?: SportsEventStatus;
+  /** Keep only events this venue lists (a slug from `client.sports.venues.list()`). */
+  venue?: string;
+  /** Earliest scheduled start (Unix ms, ISO 8601 string or `Date`). Defaults to 24 hours before now. */
+  start?: Timestamp;
+  /** Latest scheduled start, inclusive (Unix ms, ISO 8601 string or `Date`). Defaults to 8 days after `start`. */
+  end?: Timestamp;
+  /** The previous page's `nextCursor`, passed back unchanged with the same filters. It carries the window. */
+  cursor?: string;
+  /** Events per page, 1 to 1000 (default 100). */
+  limit?: number;
+}
+
+/**
+ * Parameters for `client.sports.events.iterate()`. When `start` is left out,
+ * the iterator fixes it to 24 hours before the current time before the first
+ * request and sends that same `start` on every page.
+ */
+export type SportsEventsIterateParams = Omit<SportsEventsParams, 'cursor'>;
+
+/** Parameters for `client.sports.odds.current()`: the prices now. */
+export interface SportsOddsCurrentParams {
+  /** Only this market; default every market. */
+  market?: SportsMarket;
+  /** Venues to read; default every venue served. */
+  venues?: SportsVenues;
+  /** `main` (default) or `all` lines. */
+  lines?: SportsLines;
+  /** `canonical` (default) or `all` outcomes; with `all`, the others are in `otherOutcomes`. */
+  outcomes?: SportsOutcomes;
+}
+
+/** Parameters for `client.sports.odds.get()`: the prices at an instant. */
+export interface SportsOddsParams extends SportsOddsCurrentParams {
+  /** The instant (Unix ms, ISO 8601 string or `Date`). Defaults to now. */
+  timestamp?: Timestamp;
+}
+
+/**
+ * Parameters for one page of an event's odds history
+ * (`client.sports.odds.history()`).
+ *
+ * `end` defaults to now and `start` to 24 hours before `end`. To page, pass
+ * the previous page's `nextCursor` as `cursor` with the same filters; `start`
+ * and `end` can be left out, because the cursor carries the window.
+ */
+export interface SportsOddsHistoryParams {
+  /** Only this market; default every market. */
+  market?: SportsMarket;
+  /** Venues to read; default every venue served. */
+  venues?: SportsVenues;
+  /** `canonical` (default) or `all` outcomes; with `all`, the others are rows too. */
+  outcomes?: SportsOutcomes;
+  /** Window start (Unix ms, ISO 8601 string or `Date`). Defaults to 24 hours before `end`. */
+  start?: Timestamp;
+  /** Window end, inclusive (Unix ms, ISO 8601 string or `Date`). Defaults to now. */
+  end?: Timestamp;
+  /** The previous page's `nextCursor`, passed back unchanged with the same filters. */
+  cursor?: string;
+  /** Rows per page, 1 to 5000 (default 1000). */
+  limit?: number;
+}
+
+/**
+ * Parameters for `client.sports.odds.iterateHistory()`. When `end` is left
+ * out, the iterator fixes it to the current time before the first request and
+ * sends that same `end` on every page; `start` then defaults to 24 hours
+ * before it.
+ */
+export type SportsOddsHistoryIterateParams = Omit<SportsOddsHistoryParams, 'cursor'>;
+
+/** A league at least one served venue lists (`client.sports.leagues.list()`). */
+export interface SportsLeague {
+  /** League id, used as the `league` filter (for example `nfl`). */
+  league: string;
+  /** League name. */
+  name: string;
+  /** Sport (for example `american_football`). */
+  sport: string;
+  /** Outcomes in the game-winner market: 3 where a draw is a settled result, else 2. */
+  way: number;
+  /** Slugs of the served venues that list the league. */
+  venues: string[];
+}
+
+/** The fee schedule a venue's fee-inclusive prices are computed from. */
+export interface SportsFeeSchedule {
+  /** The schedule's id. */
+  schedule: string;
+  /** The first day it applies (`YYYY-MM-DD`, UTC). */
+  effectiveFrom: string;
+  /** Where the figure comes from. */
+  source: string;
+}
+
+/** A served sports venue (`client.sports.venues.list()`). */
+export interface SportsVenue {
+  /** Venue slug, used in the `venue` and `venues` filters (for example `kalshi`). */
+  venue: string;
+  /** Venue name. */
+  name: string;
+  /** `prediction_market`, `exchange` or `book`. */
+  kind: 'prediction_market' | 'exchange' | 'book' | (string & {});
+  /** The unit the venue quotes prices in: `probability`, `decimal` or `american`. */
+  priceFormat: SportsPriceFormat | (string & {});
+  /**
+   * Which clock its prices carry. `block`: the chain's block time (with
+   * `bn`); `venue`: the venue's own time; `observed`: only the time the price
+   * was received (`time` is null).
+   */
+  clock: 'block' | 'venue' | 'observed' | (string & {});
+  /** Whether the venue quotes a best bid (`bidProb`). */
+  hasBid: boolean;
+  /** The fee schedule in force now, or null when the venue has none. */
+  feeSchedule: SportsFeeSchedule | null;
+  /** First served instant (RFC 3339 UTC), or null until measured. */
+  availableFrom: string | null;
+  /** `availableFrom` in Unix milliseconds. */
+  availableFromMs: number | null;
+}
+
+/** An interval when a venue's prices were not collected, or were collected with a known loss. */
+export interface SportsCoverageGap {
+  /** Gap start (RFC 3339 UTC). */
+  from: string;
+  /** `from` in Unix milliseconds. */
+  fromMs: number;
+  /** Gap end (RFC 3339 UTC), or null while it is still open. */
+  to: string | null;
+  /** `to` in Unix milliseconds. */
+  toMs: number | null;
+  /** `not_collected` (no prices for that time) or `incomplete` (some changes were lost). */
+  reason: 'not_collected' | 'incomplete' | (string & {});
+}
+
+/** One venue's coverage over a window (`client.sports.coverage.get()`). Gaps shorter than 5 minutes are not listed. */
+export interface SportsVenueCoverage {
+  /** Venue slug. */
+  venue: string;
+  /** Venue name. */
+  name: string;
+  /** First served instant (RFC 3339 UTC), or null until measured. */
+  availableFrom: string | null;
+  /** `availableFrom` in Unix milliseconds. */
+  availableFromMs: number | null;
+  /** Coverage gaps that overlap the window. */
+  gaps: SportsCoverageGap[];
+}
+
+/** A team. */
+export interface SportsTeam {
+  /** Team id, `league:abbr` (for example `nfl:kc`). */
+  teamId: string;
+  /** Team name. */
+  name: string | null;
+  /** Short name. */
+  short: string | null;
+  /** Abbreviation. */
+  abbr: string | null;
+}
+
+/** A venue listing matched to a canonical event. */
+export interface SportsVenueRef {
+  /** Venue slug. */
+  venue: string;
+  /** The venue's own event id. */
+  venueEventId: string;
+  /** How the listing was matched: `external_id`, `exact_alias`, `structured`, `fuzzy` or `manual`. */
+  method: 'external_id' | 'exact_alias' | 'structured' | 'fuzzy' | 'manual' | (string & {});
+  /** Match confidence, 0 to 1. */
+  confidence: number;
+}
+
+/** A canonical sports event (a game), with the venue listings matched to it. */
+export interface SportsEvent {
+  /** Canonical event id (UUID), used by `events.get()` and the odds methods. */
+  eventId: string;
+  /** Readable slug, not an id. */
+  slug: string;
+  /** League id. */
+  league: string;
+  /** League name. */
+  leagueName: string | null;
+  /** Sport. */
+  sport: string;
+  /** Home team. */
+  home: SportsTeam;
+  /** Away team. */
+  away: SportsTeam;
+  /** False until a venue has said which side is home: `home` and `away` are then provisional. */
+  homeKnown: boolean;
+  /** Whether the game is at a neutral site, when known. */
+  neutralSite: boolean | null;
+  /** Scheduled start (RFC 3339 UTC). */
+  scheduledStart: string;
+  /** `scheduledStart` in Unix milliseconds. */
+  scheduledStartMs: number;
+  /** Event status. */
+  status: SportsEventStatus | (string & {});
+  /** The venue listings matched to it. */
+  venues: SportsVenueRef[];
+}
+
+/** A venue listing with what the venue says about the event (`events.get()`). */
+export interface SportsVenueEvent extends SportsVenueRef {
+  /** Venue name. */
+  venueName: string;
+  /** The venue's title. */
+  title: string | null;
+  /** The venue's first participant, as the venue writes it. */
+  participantA: string | null;
+  /** The venue's second participant, as the venue writes it. */
+  participantB: string | null;
+  /** Whether `participantA` is the canonical home team. */
+  participantAIsHome: boolean;
+  /** The venue's own scheduled start (RFC 3339 UTC). */
+  scheduledStart: string | null;
+  /** `scheduledStart` in Unix milliseconds. */
+  scheduledStartMs: number | null;
+  /** How precise the venue's start is: `unknown`, `exact`, `approx` or `date`. */
+  startPrecision: string | null;
+  /** The venue's own status for the event. */
+  status: string | null;
+}
+
+/**
+ * A fee-inclusive price, computed when you read from the venue's fee
+ * schedule in force at the price's time.
+ */
+export interface SportsFeeAdjusted {
+  /** Fee-inclusive cost of $1 of payout; can exceed 1. */
+  prob: number;
+  /** Decimal odds of `prob`. */
+  decimal: number;
+  /** `published`: the venue's own rule with every input seen. `assumed`: a third-party figure, or a default used for a missing input. */
+  basis: 'published' | 'assumed' | (string & {});
+  /** The schedule's id. */
+  schedule: string;
+}
+
+/**
+ * One outcome's price: the venue's own number and unit, the implied
+ * probability with its decimal and American odds, the best bid where the
+ * venue has one, the fee-inclusive price, and the clocks.
+ */
+export interface SportsOutcome {
+  /**
+   * The canonical side. For an outcome that is not on a canonical line
+   * (`outcomes: 'all'`), the side of the proposition it is the NO of.
+   */
+  side: SportsSide | (string & {});
+  /** The side's own line: its handicap on a spread (negative is the favourite), the total on a total; null on a moneyline. */
+  line: number | null;
+  /** The NO side of a binary proposition. */
+  negated: boolean;
+  /** The venue's market id. */
+  marketId: string;
+  /** The venue's outcome id. */
+  outcomeId: string;
+  /** Trading status. */
+  status: SportsOutcomeStatus | (string & {});
+  /** Pre-game or live. */
+  phase: SportsPhase | (string & {});
+  /** Takeable price to back or buy the outcome, as implied probability (no fee, no margin removed). Null: no offer. */
+  prob: number | null;
+  /** Decimal odds of `prob` (1 / prob). */
+  decimal: number | null;
+  /** American odds of `prob`, rounded. */
+  american: number | null;
+  /** The best bid as a probability, on venues that quote one; null for an empty bid side. */
+  bidProb: number | null;
+  /** The venue's own number for `prob`, in `priceFormat`. */
+  priceNative: number | null;
+  /** The unit of `priceNative`. */
+  priceFormat: SportsPriceFormat | (string & {});
+  /** The fee-inclusive price, or null where no fee schedule covers the venue or the instant. */
+  feeAdjusted: SportsFeeAdjusted | null;
+  /** The venue's (or the chain's) time of this price (RFC 3339 UTC); null when the venue gives none. */
+  time: string | null;
+  /** `time` in Unix milliseconds. */
+  timeMs: number | null;
+  /** When the price was received (RFC 3339 UTC); null for prices derived from the chain. */
+  observedAt: string | null;
+  /** `observedAt` in Unix milliseconds. */
+  observedAtMs: number | null;
+  /** Chain-derived prices only (HIP-4): the block number. */
+  bn?: number;
+  /** Chain-derived prices only: the block time (RFC 3339 UTC). */
+  blockTime?: string | null;
+  /** `blockTime` in Unix milliseconds. */
+  blockTimeMs?: number | null;
+}
+
+/** One line of one market on one venue. */
+export interface SportsMarketLine {
+  /** Market type. */
+  marketType: SportsMarketType | (string & {});
+  /** Spread: the home team's handicap. Total: the total. Null on a moneyline. */
+  line: number | null;
+  /** Whether this is the market's main line. */
+  main: boolean;
+  /** The line's outcomes. */
+  outcomes: SportsOutcome[];
+}
+
+/** An outcome not on a canonical line (`outcomes: 'all'`). */
+export interface SportsOtherOutcome extends SportsOutcome {
+  /** Market type. */
+  marketType: SportsMarketType | (string & {});
+}
+
+/** One venue's prices for an event. */
+export interface SportsVenueOdds {
+  /** Venue slug. */
+  venue: string;
+  /** Venue name. */
+  venueName: string;
+  /** The venue's event ids matched to the canonical event. */
+  venueEventIds: string[];
+  /** False when the venue was not collecting at the instant: no prices are shown, and `meta.notice` says why. */
+  collected: boolean;
+  /** Markets and lines. */
+  markets: SportsMarketLine[];
+  /** With `outcomes: 'all'` only: the outcomes not on a canonical line. */
+  otherOutcomes?: SportsOtherOutcome[];
+}
+
+/** Each venue's prices for an event at an instant (`odds.current()`, `odds.get()`). */
+export interface SportsOdds {
+  /** Canonical event id. */
+  eventId: string;
+  /** One entry per venue that lists the event. */
+  venues: SportsVenueOdds[];
+}
+
+/** One event with its venue listings and the current main lines (`events.get()`). */
+export interface SportsEventDetail extends Omit<SportsEvent, 'venues'> {
+  /** The venue listings matched to it, with what each venue says about the event. */
+  venues: SportsVenueEvent[];
+  /** The current main line of every market on every venue. */
+  odds: { venues: SportsVenueOdds[] };
+}
+
+/** One row of an event's odds history: an outcome's full state after a change. */
+export interface SportsOddsHistoryRow extends SportsOutcome {
+  /** Venue slug. */
+  venue: string;
+  /** Market type. */
+  marketType: SportsMarketType | (string & {});
+  /** `new` (first seen), `change` or `removed`. */
+  kind: 'new' | 'change' | 'removed' | (string & {});
+}
+
+/**
+ * A sports response with its `meta`: `eventId` on per-event routes, `asOf`
+ * (the instant the prices describe), `notice` (coverage gaps, venues not
+ * collecting) and `coverageFrom` (a window that ends before coverage), and
+ * on paged routes `nextCursor` and `hasMore`.
+ */
+export interface SportsResponse<T> extends CursorResponse<T> {
+  meta: ApiMeta;
+}
+
+// =============================================================================
 // Capabilities
 // =============================================================================
 
@@ -2892,7 +3324,16 @@ export type CapabilityDatatype =
   | 'usdc_flows'
   | 'breadth_ma'
   | 'positioning'
+  | 'sports_events'
+  | 'sports_odds'
   | (string & {});
+
+/**
+ * The `venue` of a capabilities row: one of the market venues
+ * ({@link Venue}), or `all` for the rows that belong to no single venue
+ * (the sports odds rows, `sports_events` and `sports_odds`).
+ */
+export type CapabilityVenue = Venue | 'all';
 
 /**
  * One venue x datatype offer from `client.capabilities()`
@@ -2900,8 +3341,11 @@ export type CapabilityDatatype =
  * live and replays over WebSocket, and from when.
  */
 export interface Capability {
-  /** Venue (`hyperliquid`, `hip3`, `hip4`, `spot`, `lighter`, `rh-lighter`). */
-  venue: Venue;
+  /**
+   * Venue (`hyperliquid`, `hip3`, `hip4`, `spot`, `lighter`, `rh-lighter`),
+   * or `all` for a row that belongs to no single venue, such as sports odds.
+   */
+  venue: CapabilityVenue;
   /** Datatype id, e.g. `trades`, `l4_diffs`, `oi`. */
   datatype: CapabilityDatatype;
   /** REST route templates that serve it, e.g. `/v1/hyperliquid/trades/{symbol}`. */
