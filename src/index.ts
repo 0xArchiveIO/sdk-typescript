@@ -17,8 +17,6 @@
  *   n-day moving average and positioning (client.hyperliquid.tradeIntent,
  *   usdcFlows, breadthMa, positioning, and the HIP-3 twins), and the momentum
  *   factor on core perps (client.hyperliquid.factors.momentum)
- * - Sports odds on client.sports: leagues, venues, coverage, canonical events,
- *   and each venue's prices per event now, at an instant, and over a window
  *
  * @example
  * ```typescript
@@ -160,20 +158,6 @@ export {
   MOMENTUM_UNIVERSES,
   MOMENTUM_INTERVALS,
   MOMENTUM_MAX_LIMIT,
-} from './resources';
-
-// Sports odds
-export {
-  SportsResource,
-  SportsLeaguesResource,
-  SportsVenuesResource,
-  SportsCoverageResource,
-  SportsEventsResource,
-  SportsOddsResource,
-  SPORTS_MARKETS,
-  SPORTS_EVENT_STATUSES,
-  SPORTS_EVENTS_MAX_LIMIT,
-  SPORTS_HISTORY_MAX_LIMIT,
 } from './resources';
 
 // Webhooks: management resource and signature verification for your receiver
@@ -327,30 +311,6 @@ export {
   MomentumHoldingSchema,
   MomentumReturnSchema,
   MomentumReturnArrayResponseSchema,
-  // Sports odds schemas
-  SportsLeagueSchema,
-  SportsLeagueArrayResponseSchema,
-  SportsFeeScheduleSchema,
-  SportsVenueSchema,
-  SportsVenueArrayResponseSchema,
-  SportsCoverageGapSchema,
-  SportsVenueCoverageSchema,
-  SportsVenueCoverageArrayResponseSchema,
-  SportsTeamSchema,
-  SportsVenueRefSchema,
-  SportsEventSchema,
-  SportsEventArrayResponseSchema,
-  SportsVenueEventSchema,
-  SportsFeeAdjustedSchema,
-  SportsOutcomeSchema,
-  SportsMarketLineSchema,
-  SportsVenueOddsSchema,
-  SportsOddsSchema,
-  SportsOddsResponseSchema,
-  SportsEventDetailSchema,
-  SportsEventDetailResponseSchema,
-  SportsOddsHistoryRowSchema,
-  SportsOddsHistoryRowArrayResponseSchema,
   // HIP-3 oracle schemas
   Hip3OracleDiscoveryBoundsSchema,
   Hip3OracleExternalPriceSchema,
@@ -450,13 +410,6 @@ export {
   type ValidatedWalletClassification,
   type ValidatedSymbolEntry,
   type ValidatedCapability,
-  type ValidatedSportsLeague,
-  type ValidatedSportsVenue,
-  type ValidatedSportsVenueCoverage,
-  type ValidatedSportsEvent,
-  type ValidatedSportsEventDetail,
-  type ValidatedSportsOdds,
-  type ValidatedSportsOddsHistoryRow,
 } from './schemas';
 
 // Types
@@ -474,7 +427,6 @@ export type {
   // Capabilities
   Capability,
   CapabilityDatatype,
-  CapabilityVenue,
   // L4 order book snapshot
   L4RestingOrder,
   L4OrderBookSnapshot,
@@ -629,42 +581,6 @@ export type {
   MomentumScore,
   MomentumHolding,
   MomentumReturn,
-  // Sports odds
-  SportsMarket,
-  SportsMarketType,
-  SportsEventStatus,
-  SportsSide,
-  SportsOutcomeStatus,
-  SportsPhase,
-  SportsPriceFormat,
-  SportsLines,
-  SportsOutcomes,
-  SportsVenues,
-  SportsCoverageParams,
-  SportsEventsParams,
-  SportsEventsIterateParams,
-  SportsOddsCurrentParams,
-  SportsOddsParams,
-  SportsOddsHistoryParams,
-  SportsOddsHistoryIterateParams,
-  SportsLeague,
-  SportsFeeSchedule,
-  SportsVenue,
-  SportsCoverageGap,
-  SportsVenueCoverage,
-  SportsTeam,
-  SportsVenueRef,
-  SportsEvent,
-  SportsVenueEvent,
-  SportsFeeAdjusted,
-  SportsOutcome,
-  SportsMarketLine,
-  SportsOtherOutcome,
-  SportsVenueOdds,
-  SportsOdds,
-  SportsEventDetail,
-  SportsOddsHistoryRow,
-  SportsResponse,
   // HIP-3 oracle
   Hip3OracleDiscoveryBounds,
   Hip3OracleExternalPrice,

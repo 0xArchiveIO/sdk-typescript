@@ -11,57 +11,31 @@ const section = (text: string, start: string, end: string): string => {
   return text.slice(from, to);
 };
 
-describe('1.19.0 release surface', () => {
+describe('1.20.0 release surface', () => {
   const readme = readRepoFile('README.md');
   const changelog = readRepoFile('CHANGELOG.md');
-  const pkg = JSON.parse(readRepoFile('package.json')) as { version: string };
+  const pkg = JSON.parse(readRepoFile('package.json')) as { version: string; description: string; keywords: string[] };
 
   it('carries one aligned version', () => {
-    expect(pkg.version).toBe('1.19.0');
-    expect(changelog.indexOf('## 1.19.0')).toBeGreaterThanOrEqual(0);
+    expect(pkg.version).toBe('1.20.0');
+    expect(changelog.indexOf('## 1.20.0')).toBeGreaterThanOrEqual(0);
+    expect(changelog.indexOf('## 1.20.0')).toBeLessThan(changelog.indexOf('## 1.19.0'));
     expect(changelog.indexOf('## 1.19.0')).toBeLessThan(changelog.indexOf('## 1.18.1'));
   });
 
-  it('documents sports odds: every method, the paging rule, credits and plans', () => {
-    const sports = section(readme, '### Sports Odds', '### Web3 Authentication');
-    for (const text of [
-      '`sports.leagues.list()`',
-      '`sports.venues.list()`',
-      '`sports.coverage.get({ venues?, start?, end? })`',
-      '`sports.events.list({ league?, status?, venue?, start?, end?, cursor?, limit? })`',
-      '`sports.events.iterate(',
-      '`sports.events.get(eventId)`',
-      '`sports.odds.current(eventId, { market?, venues?, lines?, outcomes? })`',
-      '`sports.odds.get(eventId, { timestamp?',
-      '`sports.odds.history(eventId, { market?, venues?, outcomes?, start?, end?, cursor?, limit? })`',
-      '`sports.odds.iterateHistory(',
-      'GET /v1/sports/odds/{event_id}/history',
-      '`availableFrom`',
-      '`feeAdjusted`',
-      '`collected: false`',
-      '`meta.notice`',
-      'the cursor carries the window',
-      '1 credit per call',
-      '1 credit per 1,000 rows, at least 1 per call',
-      'Free included',
-      '`invalid_parameter`',
-      '`not_found`',
-    ]) {
-      expect(sports).toContain(text);
-    }
-    const notes = section(changelog, '## 1.19.0', '## 1.18.1');
-    for (const text of ['`client.sports`', '`sports.odds.history(', '`CapabilityVenue`', '`SportsResponse`', '`meta.eventId`']) {
+  it('no longer offers sports odds', async () => {
+    expect(readme.toLowerCase()).not.toContain('sports');
+    expect(pkg.description.toLowerCase()).not.toContain('sports');
+    expect(pkg.keywords).not.toContain('sports-odds');
+    const sdk = await import('../src');
+    expect(Object.keys(sdk).filter((name) => /sports/i.test(name))).toEqual([]);
+    const client = new sdk.OxArchive({ apiKey: 'test-key' });
+    expect('sports' in client).toBe(false);
+    const notes = section(changelog, '## 1.20.0', '## 1.19.0');
+    for (const text of ['`client.sports`', '`CapabilityVenue`', '`meta.eventId`']) {
       expect(notes).toContain(text);
     }
-    for (const text of [sports, notes]) {
-      expect(text).not.toContain('\u2014');
-    }
-  });
-
-  it('points to the venues call for coverage instead of pinning sports dates', () => {
-    const sports = section(readme, '### Sports Odds', '### Web3 Authentication');
-    expect(sports).not.toMatch(/20\d\d-\d\d-\d\d/);
-    expect(readme).toContain('`client.sports.venues.list()` returns each venue\'s first served instant');
+    expect(notes).not.toContain('\u2014');
   });
 });
 

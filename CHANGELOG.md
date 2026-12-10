@@ -7,7 +7,31 @@ semantic versioning.
 
 ## Unreleased
 
-## 1.19.0 (Unreleased)
+## 1.20.0 (Unreleased)
+
+Sports odds are not available yet, so the sports surface added in 1.19.0 is
+removed.
+
+### Removed
+- `client.sports` and every method under it: `sports.leagues.list()`,
+  `sports.venues.list()`, `sports.coverage.get()`, `sports.events.list()`,
+  `sports.events.iterate()`, `sports.events.get()`, `sports.odds.current()`,
+  `sports.odds.get()`, `sports.odds.history()` and
+  `sports.odds.iterateHistory()`. The API does not serve the sports routes,
+  so these methods could only throw.
+- The sports exports: the `Sports*` types and their `Validated*` forms, the
+  `Sports*Schema` Zod schemas, the `Sports*Resource` classes, the
+  `SportsResponse` type, the constants `SPORTS_MARKETS`,
+  `SPORTS_EVENT_STATUSES`, `SPORTS_EVENTS_MAX_LIMIT` and
+  `SPORTS_HISTORY_MAX_LIMIT`, and `meta.eventId`.
+- `CapabilityVenue` and the `'all'` capability venue, which only the sports
+  rows used. `Capability.venue` is typed `Venue` again, as in 1.18.1; the
+  API no longer lists rows with that venue.
+
+Code that imports any of these names must remove those imports. Nothing else
+changes.
+
+## 1.19.0 (2026-12-07)
 
 ### Added
 - Sports odds on `client.sports`: main game lines (moneyline, spread and
