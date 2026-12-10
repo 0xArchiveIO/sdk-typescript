@@ -31,8 +31,6 @@ export const ApiMetaSchema = z.object({
   // Per-symbol routes: the canonical public symbol and its venue
   symbol: z.string().optional(),
   venue: VenueSchema.optional(),
-  // Sports odds: the canonical event a per-event response describes
-  eventId: z.string().optional(),
   coverageFrom: z.string().optional(),
   notice: z.string().optional(),
   // Finalization (Lighter trades, account positions)
@@ -1421,183 +1419,11 @@ export const SymbolsResponseSchema = z.union([
 ]);
 
 // =============================================================================
-// Sports Odds Schemas
-// =============================================================================
-//
-// Enumerated fields are plain strings here so a value added to the API later
-// does not fail validation; the types name the values served today.
-
-export const SportsLeagueSchema = z.object({
-  league: z.string(),
-  name: z.string(),
-  sport: z.string(),
-  way: z.number().int(),
-  venues: z.array(z.string()),
-});
-
-export const SportsLeagueArrayResponseSchema = ApiResponseSchema(z.array(SportsLeagueSchema));
-
-export const SportsFeeScheduleSchema = z.object({
-  schedule: z.string(),
-  effectiveFrom: z.string(),
-  source: z.string(),
-});
-
-export const SportsVenueSchema = z.object({
-  venue: z.string(),
-  name: z.string(),
-  kind: z.string(),
-  priceFormat: z.string(),
-  clock: z.string(),
-  hasBid: z.boolean(),
-  feeSchedule: SportsFeeScheduleSchema.nullable(),
-  availableFrom: z.string().nullable(),
-  availableFromMs: z.number().nullable(),
-});
-
-export const SportsVenueArrayResponseSchema = ApiResponseSchema(z.array(SportsVenueSchema));
-
-export const SportsCoverageGapSchema = z.object({
-  from: z.string(),
-  fromMs: z.number(),
-  to: z.string().nullable(),
-  toMs: z.number().nullable(),
-  reason: z.string(),
-});
-
-export const SportsVenueCoverageSchema = z.object({
-  venue: z.string(),
-  name: z.string(),
-  availableFrom: z.string().nullable(),
-  availableFromMs: z.number().nullable(),
-  gaps: z.array(SportsCoverageGapSchema),
-});
-
-export const SportsVenueCoverageArrayResponseSchema = ApiResponseSchema(z.array(SportsVenueCoverageSchema));
-
-export const SportsTeamSchema = z.object({
-  teamId: z.string(),
-  name: z.string().nullable(),
-  short: z.string().nullable(),
-  abbr: z.string().nullable(),
-});
-
-export const SportsVenueRefSchema = z.object({
-  venue: z.string(),
-  venueEventId: z.string(),
-  method: z.string(),
-  confidence: z.number(),
-});
-
-const SportsEventBaseSchema = z.object({
-  eventId: z.string(),
-  slug: z.string(),
-  league: z.string(),
-  leagueName: z.string().nullable(),
-  sport: z.string(),
-  home: SportsTeamSchema,
-  away: SportsTeamSchema,
-  homeKnown: z.boolean(),
-  neutralSite: z.boolean().nullable(),
-  scheduledStart: z.string(),
-  scheduledStartMs: z.number(),
-  status: z.string(),
-});
-
-export const SportsEventSchema = SportsEventBaseSchema.extend({
-  venues: z.array(SportsVenueRefSchema),
-});
-
-export const SportsEventArrayResponseSchema = ApiResponseSchema(z.array(SportsEventSchema));
-
-export const SportsVenueEventSchema = SportsVenueRefSchema.extend({
-  venueName: z.string(),
-  title: z.string().nullable(),
-  participantA: z.string().nullable(),
-  participantB: z.string().nullable(),
-  participantAIsHome: z.boolean(),
-  scheduledStart: z.string().nullable(),
-  scheduledStartMs: z.number().nullable(),
-  startPrecision: z.string().nullable(),
-  status: z.string().nullable(),
-});
-
-export const SportsFeeAdjustedSchema = z.object({
-  prob: z.number(),
-  decimal: z.number(),
-  basis: z.string(),
-  schedule: z.string(),
-});
-
-export const SportsOutcomeSchema = z.object({
-  side: z.string(),
-  line: z.number().nullable(),
-  negated: z.boolean(),
-  marketId: z.string(),
-  outcomeId: z.string(),
-  status: z.string(),
-  phase: z.string(),
-  prob: z.number().nullable(),
-  decimal: z.number().nullable(),
-  american: z.number().nullable(),
-  bidProb: z.number().nullable(),
-  priceNative: z.number().nullable(),
-  priceFormat: z.string(),
-  feeAdjusted: SportsFeeAdjustedSchema.nullable(),
-  time: z.string().nullable(),
-  timeMs: z.number().nullable(),
-  observedAt: z.string().nullable(),
-  observedAtMs: z.number().nullable(),
-  bn: z.number().optional(),
-  blockTime: z.string().nullable().optional(),
-  blockTimeMs: z.number().nullable().optional(),
-});
-
-export const SportsMarketLineSchema = z.object({
-  marketType: z.string(),
-  line: z.number().nullable(),
-  main: z.boolean(),
-  outcomes: z.array(SportsOutcomeSchema),
-});
-
-export const SportsVenueOddsSchema = z.object({
-  venue: z.string(),
-  venueName: z.string(),
-  venueEventIds: z.array(z.string()),
-  collected: z.boolean(),
-  markets: z.array(SportsMarketLineSchema),
-  otherOutcomes: z.array(SportsOutcomeSchema.extend({ marketType: z.string() })).optional(),
-});
-
-export const SportsOddsSchema = z.object({
-  eventId: z.string(),
-  venues: z.array(SportsVenueOddsSchema),
-});
-
-export const SportsOddsResponseSchema = ApiResponseSchema(SportsOddsSchema);
-
-export const SportsEventDetailSchema = SportsEventBaseSchema.extend({
-  venues: z.array(SportsVenueEventSchema),
-  odds: z.object({ venues: z.array(SportsVenueOddsSchema) }),
-});
-
-export const SportsEventDetailResponseSchema = ApiResponseSchema(SportsEventDetailSchema);
-
-export const SportsOddsHistoryRowSchema = SportsOutcomeSchema.extend({
-  venue: z.string(),
-  marketType: z.string(),
-  kind: z.string(),
-});
-
-export const SportsOddsHistoryRowArrayResponseSchema = ApiResponseSchema(z.array(SportsOddsHistoryRowSchema));
-
-// =============================================================================
 // Capabilities Schemas
 // =============================================================================
 
 export const CapabilitySchema = z.object({
-  // `all`: a row that belongs to no single venue (sports odds).
-  venue: z.union([VenueSchema, z.literal('all')]),
+  venue: VenueSchema,
   datatype: z.string(),
   restRoutes: z.array(z.string()),
   wsChannels: z.array(z.string()),
@@ -1656,10 +1482,3 @@ export type ValidatedHip4Question = z.infer<typeof Hip4QuestionSchema>;
 export type ValidatedWalletClassification = z.infer<typeof WalletClassificationSchema>;
 export type ValidatedSymbolEntry = z.infer<typeof SymbolEntrySchema>;
 export type ValidatedCapability = z.infer<typeof CapabilitySchema>;
-export type ValidatedSportsLeague = z.infer<typeof SportsLeagueSchema>;
-export type ValidatedSportsVenue = z.infer<typeof SportsVenueSchema>;
-export type ValidatedSportsVenueCoverage = z.infer<typeof SportsVenueCoverageSchema>;
-export type ValidatedSportsEvent = z.infer<typeof SportsEventSchema>;
-export type ValidatedSportsEventDetail = z.infer<typeof SportsEventDetailSchema>;
-export type ValidatedSportsOdds = z.infer<typeof SportsOddsSchema>;
-export type ValidatedSportsOddsHistoryRow = z.infer<typeof SportsOddsHistoryRowSchema>;

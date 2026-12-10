@@ -13,7 +13,6 @@ import {
   Web3Resource,
   WebhooksResource,
   SymbolsResource,
-  SportsResource,
 } from './resources';
 
 const DEFAULT_BASE_URL = 'https://api.0xarchive.io';
@@ -33,10 +32,8 @@ const DEFAULT_TIMEOUT = 30000;
  * - `client.rhLighter` - Lighter, Robinhood Chain deployment (USDG-quoted)
  *
  * Webhook management is on `client.webhooks`, and the public symbol
- * universe with coverage per symbol on `client.symbols`. Sports odds
- * (leagues, venues, events and each venue's prices) are on `client.sports`.
- * What each venue serves, over REST and WebSocket, and from when, is
- * `client.capabilities()`.
+ * universe with coverage per symbol on `client.symbols`. What each venue
+ * serves, over REST and WebSocket, and from when, is `client.capabilities()`.
  *
  * Every request sends `0xArchive-Version: 2026-10-01` (`API_VERSION`), the
  * API contract this SDK parses. Failed requests throw `OxArchiveError`, whose
@@ -137,13 +134,6 @@ export class OxArchive {
   public readonly symbols: SymbolsResource;
 
   /**
-   * Sports odds: main game lines (moneyline, spread, total) matched across
-   * venues. `sports.leagues`, `sports.venues`, `sports.coverage`,
-   * `sports.events` and `sports.odds` (`GET /v1/sports/*`).
-   */
-  public readonly sports: SportsResource;
-
-  /**
    * @deprecated Use client.hyperliquid.orderbook instead
    */
   public readonly orderbook: OrderBookResource;
@@ -202,9 +192,6 @@ export class OxArchive {
 
     // Public symbol universe (cross-venue)
     this.symbols = new SymbolsResource(this.http);
-
-    // Sports odds (cross-venue)
-    this.sports = new SportsResource(this.http);
 
     // Legacy resource namespaces (deprecated - use client.hyperliquid.* instead)
     // These will be removed in v2.0
