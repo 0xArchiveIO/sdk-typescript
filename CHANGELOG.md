@@ -28,8 +28,11 @@ removed.
   rows used. `Capability.venue` is typed `Venue` again, as in 1.18.1; the
   API no longer lists rows with that venue.
 
-Code that imports any of these names must remove those imports. Nothing else
-changes.
+Code that imports any of these names must remove those imports.
+
+### Changed
+- The package no longer includes source maps (`dist/*.map`). The bundled
+  JavaScript is not minified, so stack traces stay readable.
 
 ## 1.19.0 (2026-12-07)
 

@@ -32,4 +32,6 @@ jobs:
             if (!tops.includes("dist")) { console.error("::error::tarball has no dist"); process.exit(1); }
             const bad = tops.filter(t => !allowed.has(t));
             if (bad.length) { console.error("::error::unexpected tarball entries: " + bad.join(", ")); process.exit(1); }
+            const maps = files.filter(f => f.endsWith(".map"));
+            if (maps.length) { console.error("::error::source maps in the tarball: " + maps.join(", ")); process.exit(1); }
           '
