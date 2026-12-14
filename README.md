@@ -100,8 +100,8 @@ Dates are the first served instant of each dataset, as `client.capabilities()` r
 
 | Venue | Coverage | Notes |
 | --- | --- | --- |
-| Hyperliquid | Order book from 2023-04-15; trades from 2023-04-15 03:31; funding, open interest, and prices from 2023-05-20 02:50; candles from 2025-03-22 12:00; liquidations from 2025-12-22; L4, full-depth L2, and order history from 2026-03-11 01:03 | Core perpetual markets. |
-| Hyperliquid HIP-3 | Trades from 2025-10-13 12:24; oracle prices from 2025-10-13 12:12; candles and liquidations from 2025-12-22; order book from 2026-02-16 16:57; funding and OI from 2026-02-16 17:03; L4, full-depth L2, and order history from 2026-03-11 01:03 | Builder perps; funding and OI update at roughly 10 seconds. Candle history accepts up to 10,000 rows per request. |
+| Hyperliquid | Order book from 2023-04-15; trades from 2023-04-15 03:31; funding, open interest, and prices from 2023-05-20 02:50; trade-built candles from 2025-03-22 12:00 (earlier `1d` and `4h` via REST); liquidations from 2025-12-22; L4 and order history from 2026-03-11 01:03; full-depth L2 via REST from 2026-04-01 and WebSocket replay from 2026-03-11 | Core perpetual markets. |
+| Hyperliquid HIP-3 | Trades from 2025-10-13 12:24; oracle prices from 2025-10-13 12:12; candles and liquidations from 2025-12-22; order book from 2026-02-16 16:57; funding and OI from 2026-02-16 17:03; L4 and order history from 2026-03-11 01:03; full-depth L2 via REST from 2026-04-01 and WebSocket replay from 2026-03-11 | Builder perps; funding and OI update at roughly 10 seconds. Candle history accepts up to 10,000 rows per request. |
 | Hyperliquid HIP-4 | L4 and order history from 2026-05-02 07:47; trades and candles from 2026-05-02 08:00; order book, open interest, and prices from 2026-05-02 16:51 | Outcome markets. OI updates at about 10 seconds. No funding or liquidations. |
 | Hyperliquid Spot | Candles from 2025-03-22 10:50; trades from 2025-03-22 10:50:22; TWAP from 2026-05-05 13:05; order book from 2026-05-05 19:56; L4 from 2026-05-05 22:57 (PURR-USDC from 2026-03-11 01:03), with REST order history reaching back further | Pairs use dashed symbols (`HYPE-USDC`, `PURR-USDC`); `client.spot.pairs.list()` returns the current set. Candle intervals are 1m/5m/15m/30m/1h/4h/1d/1w with max `limit` 1000 and numeric-string cursors passed through unchanged. No funding, OI, or liquidations. |
 | Lighter (mainnet) | Trades from 2025-01-17 08:43; candles from 2025-08-01; funding, OI, and prices from 2025-08-25 15:28; order book from 2026-01-29 02:13; L3 order book from 2026-03-05 03:33; liquidations from 2026-06-10 | Perpetuals. Fills carry maker/taker context where served; L3 is capped at 250 orders per side and funding/OI update at approximately 10s. |
@@ -911,7 +911,7 @@ while (l3History.hasMore) {
 
 ### L2 Order Book (Full-Depth)
 
-Access L2 full-depth orderbook derived from L4 data. Available for Hyperliquid and HIP-3.
+Access full-depth L2 derived from L4 on Hyperliquid core and HIP-3. REST history starts on 2026-04-01; WebSocket replay starts on 2026-03-11.
 
 ```typescript
 // L2 full-depth orderbook
@@ -1091,9 +1091,12 @@ const spotCandles = await client.spot.candles.history('HYPE-USDC', {
 `nextCursor` values are returned as numeric strings. Treat each as an opaque
 client value and pass it back unchanged as `cursor` when requesting the next
 page. Core Hyperliquid, HIP-3, and Lighter candle routes accept up to 10,000
-rows per request; HIP-4 and Spot routes accept up to 1,000. Hyperliquid
-candle history starts at **2025-03-22 12:00 UTC** (earlier bars are not
-served), and Hyperliquid Spot candle history at **2025-03-22 10:50 UTC**.
+rows per request; HIP-4 and Spot routes accept up to 1,000. Hyperliquid core
+trade-built candles at every interval and WebSocket replay start at
+**2025-03-22 12:00 UTC**. REST also serves Hyperliquid's earlier `1d` bars
+from each coin's first traded day (BTC: 2023-02-26) and earlier `4h` bars
+(BTC: 2024-08-29). Hyperliquid Spot candle history starts at
+**2025-03-22 10:50 UTC**.
 
 ### Cumulative Volume Delta (CVD)
 
