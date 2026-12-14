@@ -7,7 +7,18 @@ semantic versioning.
 
 ## Unreleased
 
-## 1.20.0 (Unreleased)
+## 1.20.1 (2026-12-14)
+
+Documentation only. No code changes.
+
+### Changed
+- README coverage dates. On Hyperliquid core, candles built from trades start
+  at 2025-03-22 12:00 UTC at every interval, and REST also serves earlier
+  `1d` and `4h` bars; the README no longer says earlier bars are not served.
+  Full-depth L2 (Hyperliquid core and HIP-3) is served over REST from
+  2026-04-01 and in WebSocket replay from 2026-03-11.
+
+## 1.20.0 (2026-12-10)
 
 Sports odds are not available yet, so the sports surface added in 1.19.0 is
 removed.

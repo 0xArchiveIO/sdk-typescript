@@ -11,13 +11,24 @@ const section = (text: string, start: string, end: string): string => {
   return text.slice(from, to);
 };
 
+describe('1.20.1 release surface', () => {
+  const changelog = readRepoFile('CHANGELOG.md');
+  const pkg = JSON.parse(readRepoFile('package.json')) as { version: string };
+
+  it('carries one aligned version', () => {
+    expect(pkg.version).toBe('1.20.1');
+    expect(changelog.indexOf('## 1.20.1')).toBeGreaterThanOrEqual(0);
+    expect(changelog.indexOf('## 1.20.1')).toBeLessThan(changelog.indexOf('## 1.20.0'));
+    expect(section(changelog, '## 1.20.1', '## 1.20.0')).not.toContain('\u2014');
+  });
+});
+
 describe('1.20.0 release surface', () => {
   const readme = readRepoFile('README.md');
   const changelog = readRepoFile('CHANGELOG.md');
   const pkg = JSON.parse(readRepoFile('package.json')) as { version: string; description: string; keywords: string[] };
 
-  it('carries one aligned version', () => {
-    expect(pkg.version).toBe('1.20.0');
+  it('keeps its changelog entries in order', () => {
     expect(changelog.indexOf('## 1.20.0')).toBeGreaterThanOrEqual(0);
     expect(changelog.indexOf('## 1.20.0')).toBeLessThan(changelog.indexOf('## 1.19.0'));
     expect(changelog.indexOf('## 1.19.0')).toBeLessThan(changelog.indexOf('## 1.18.1'));
