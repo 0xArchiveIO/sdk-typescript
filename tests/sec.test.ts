@@ -10,6 +10,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   API_VERSION,
   Hip3FilingsResource,
+  SEC_DOCUMENT_FORMATS,
+  SEC_DOCUMENT_MAX_LIMIT,
+  SEC_DOCUMENT_MIN_LIMIT,
   OxArchive,
   OxArchiveError,
   PlanRequiredError,
@@ -22,6 +25,8 @@ import {
   SecResource,
   type Capability,
   type Hip3Filing,
+  type SecDocument,
+  type SecDocumentText,
   type SecFact,
   type SecFiling,
   type SecResponse,
@@ -254,7 +259,7 @@ describe('client.sec', () => {
     expect(c.sec.facts).toBeInstanceOf(SecFactsResource);
     expect(c.sec.companies).toBeInstanceOf(SecCompaniesResource);
     expect(c.hyperliquid.hip3.filings).toBeInstanceOf(Hip3FilingsResource);
-    expect(methodsOf(c.sec.filings)).toEqual(['get', 'iterate', 'list']);
+    expect(methodsOf(c.sec.filings)).toEqual(['document', 'documentText', 'documents', 'get', 'iterate', 'list']);
     expect(methodsOf(c.sec.facts)).toEqual(['history']);
     expect(methodsOf(c.sec.companies)).toEqual(['list']);
     expect(methodsOf(c.hyperliquid.hip3.filings)).toEqual(['iterate', 'list']);
@@ -265,6 +270,9 @@ describe('client.sec', () => {
     expect(SEC_FILINGS_MAX_LIMIT).toBe(200);
     expect(SEC_COMPANIES_MAX_LIMIT).toBe(100);
     expect(SEC_FILTER_MAX_VALUES).toBe(20);
+    expect(SEC_DOCUMENT_FORMATS).toEqual(['text', 'original']);
+    expect(SEC_DOCUMENT_MIN_LIMIT).toBe(1000);
+    expect(SEC_DOCUMENT_MAX_LIMIT).toBe(1_000_000);
   });
 });
 
@@ -415,6 +423,152 @@ describe('sec.filings', () => {
     expect(fetchMock).not.toHaveBeenCalled();
     const error = (await client().sec.filings.get('0000000000-26-000001').catch((e: unknown) => e)) as OxArchiveError;
     expect(error.errorCode).toBe('not_found');
+  });
+});
+
+// The 8-K's documents as the text loader read them (descriptions from SEC's
+// index page). original_length is illustrative.
+const doc = (
+  seq: number,
+  type: string,
+  filename: string,
+  description: string | null,
+  size: number,
+  textLength: number,
+  omitted: string | null,
+) => ({
+  accession: ACCESSION,
+  seq,
+  type,
+  filename,
+  description,
+  markup: omitted === null ? 'html' : null,
+  size,
+  text_available: omitted === null,
+  text_length: textLength,
+  original_length: omitted === null ? size : 0,
+  text_truncated: false,
+  text_omitted: omitted,
+  url: `${FOLDER}/${filename}`,
+});
+
+const DOCUMENTS = [
+  doc(1, '8-K', 'nvda-20261117.htm', '8-K', 26826, 4347, null),
+  doc(2, 'EX-99.1', 'q3fy27pr.htm', 'EX-99.1', 347955, 25330, null),
+  doc(5, 'EX-101.SCH', 'nvda-20261117.xsd', 'XBRL TAXONOMY EXTENSION SCHEMA DOCUMENT', 2140, 0, 'xbrl'),
+  doc(8, 'GRAPHIC', 'nvdalogoa19.jpg', 'NVDA LOGO', 18540, 0, 'attachment'),
+  doc(10, 'XML', 'R1.htm', null, 38110, 0, 'xbrl'),
+  doc(17, 'ZIP', '0001045810-26-000088-xbrl.zip', null, 72253, 0, 'attachment'),
+];
+
+/** The press release's first characters as held; the page's text is shortened to them. */
+const PRESS_RELEASE_START =
+  'NVIDIA Announces Financial Results for Third Quarter Fiscal 2027\n•Revenue of $115.8 billion, up 103% from a year ago\n•Data Center revenue of $107.6 billion, up ';
+
+const PAGE_1 = {
+  accession: ACCESSION,
+  seq: 2,
+  type: 'EX-99.1',
+  filename: 'q3fy27pr.htm',
+  description: 'EX-99.1',
+  markup: 'html',
+  format: 'text',
+  text: PRESS_RELEASE_START,
+  offset: 0,
+  length: 1000,
+  text_length: 25330,
+  text_truncated: false,
+  url: `${FOLDER}/q3fy27pr.htm`,
+};
+
+describe('sec.filings documents', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('documents() lists every document with whether its text is held and SEC\'s copy', async () => {
+    const fetchMock = stubFetch(ok(DOCUMENTS));
+    const page: SecResponse<SecDocument[]> = await client().sec.filings.documents(ACCESSION);
+    expect(urlAt(fetchMock).pathname).toBe(`/v1/sec/filings/${ACCESSION}/documents`);
+    expect(urlAt(fetchMock).search).toBe('');
+    expect(page.data.map((d) => [d.seq, d.type, d.textAvailable, d.textOmitted])).toEqual([
+      [1, '8-K', true, null],
+      [2, 'EX-99.1', true, null],
+      [5, 'EX-101.SCH', false, 'xbrl'],
+      [8, 'GRAPHIC', false, 'attachment'],
+      [10, 'XML', false, 'xbrl'],
+      [17, 'ZIP', false, 'attachment'],
+    ]);
+    expect(page.data[1]).toMatchObject({ markup: 'html', textLength: 25330, textTruncated: false, url: `${FOLDER}/q3fy27pr.htm` });
+    expect(page.data[3]).toMatchObject({ description: 'NVDA LOGO', markup: null, textLength: 0, originalLength: 0 });
+    expect(page.data[4]!.description).toBeNull();
+  });
+
+  it('documents() of a filing whose text is not held is empty with the notice and coverageFrom', async () => {
+    const notice = 'The text of this filing is not held.';
+    stubFetch(ok([], { notice, coverage_from: '1992-07-28T04:00:00.000Z' }));
+    const page = await client(true).sec.filings.documents('0000002488-90-000001');
+    expect(page.data).toEqual([]);
+    expect(page.meta.notice).toBe(notice);
+    expect(page.meta.coverageFrom).toBe('1992-07-28T04:00:00.000Z');
+  });
+
+  it('document() sends format, limit and cursor and returns the page with its cursor', async () => {
+    const fetchMock = stubFetch(ok(PAGE_1, { has_more: true, next_cursor: 'c1000' }));
+    const page: SecResponse<SecDocumentText> = await client().sec.filings.document(ACCESSION, 2, { format: 'text', limit: 1000 });
+    expect(urlAt(fetchMock).pathname).toBe(`/v1/sec/filings/${ACCESSION}/documents/2`);
+    expect(queryAt(fetchMock)).toEqual({ format: 'text', limit: '1000' });
+    expect(page.data).toMatchObject({ seq: 2, format: 'text', offset: 0, length: 1000, textLength: 25330, textTruncated: false });
+    expect(page.data.text.startsWith('NVIDIA Announces Financial Results for Third Quarter Fiscal 2027\n•Revenue of $115.8 billion')).toBe(true);
+    expect(page.nextCursor).toBe('c1000');
+    expect(page.hasMore).toBe(true);
+  });
+
+  it('document() refuses a bad seq, format or limit before sending', async () => {
+    const fetchMock = stubFetch();
+    const filings = client().sec.filings;
+    for (const seq of [0, -1, 1.5, 1_000_000, Number.NaN]) {
+      await expect(filings.document(ACCESSION, seq)).rejects.toThrow(TypeError);
+    }
+    await expect(filings.document('x', 1)).rejects.toThrow(TypeError);
+    await expect(filings.document(ACCESSION, 1, { format: 'html' as never })).rejects.toThrow(/text, original/);
+    await expect(filings.document(ACCESSION, 1, { limit: 999 })).rejects.toThrow(/1000 to 1000000/);
+    await expect(filings.document(ACCESSION, 1, { limit: 1_000_001 })).rejects.toThrow(RangeError);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('a document without text comes back as not_found naming SEC\'s copy', async () => {
+    const message = `Document 8 of filing ${ACCESSION} has no text held (attachment: an image, PDF, spreadsheet or archive). SEC's copy: ${FOLDER}/nvdalogoa19.jpg`;
+    stubFetch(fail(404, 'not_found', message));
+    const error = (await client().sec.filings.document(ACCESSION, 8).catch((e: unknown) => e)) as OxArchiveError;
+    expect(error.errorCode).toBe('not_found');
+    expect(error.message).toContain(`${FOLDER}/nvdalogoa19.jpg`);
+  });
+
+  it('documentText() follows the cursor and joins every page, with the same format and limit', async () => {
+    const fetchMock = stubFetch(
+      ok({ ...PAGE_1, format: 'original', text: 'a'.repeat(1000) }, { has_more: true, next_cursor: 'c1000' }),
+      ok({ ...PAGE_1, format: 'original', text: 'b'.repeat(1000), offset: 1000 }, { has_more: true, next_cursor: 'c2000' }),
+      ok({ ...PAGE_1, format: 'original', text: 'c'.repeat(500), offset: 2000, length: 500 }, { has_more: false }),
+    );
+    const text = await client(true).sec.filings.documentText(ACCESSION, 2, { format: 'original', limit: 1000 });
+    expect(text).toBe('a'.repeat(1000) + 'b'.repeat(1000) + 'c'.repeat(500));
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(queryAt(fetchMock, 0)).toEqual({ format: 'original', limit: '1000' });
+    expect(queryAt(fetchMock, 1)).toEqual({ format: 'original', limit: '1000', cursor: 'c1000' });
+    expect(queryAt(fetchMock, 2)).toEqual({ format: 'original', limit: '1000', cursor: 'c2000' });
+  });
+
+  it('documentText() stops with an error when a page repeats its cursor', async () => {
+    stubFetch(ok(PAGE_1, { has_more: true, next_cursor: 'c1000' }), ok(PAGE_1, { has_more: true, next_cursor: 'c1000' }));
+    await expect(client().sec.filings.documentText(ACCESSION, 2)).rejects.toThrow(/cursor it was sent/);
+  });
+
+  it('both routes parse with validate: true, and a broken body is refused', async () => {
+    stubFetch(ok(DOCUMENTS), ok(PAGE_1, { has_more: false }), ok({ ...PAGE_1, offset: 'zero' }));
+    const c = client(true);
+    expect((await c.sec.filings.documents(ACCESSION)).data).toHaveLength(6);
+    expect((await c.sec.filings.document(ACCESSION, 2)).data.markup).toBe('html');
+    const error = (await c.sec.filings.document(ACCESSION, 2).catch((e: unknown) => e)) as OxArchiveError;
+    expect(error.code).toBe(422);
   });
 });
 

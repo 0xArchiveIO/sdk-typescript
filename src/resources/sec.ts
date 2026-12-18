@@ -8,6 +8,11 @@ import type {
   Hip3FilingsParams,
   SecCompaniesParams,
   SecCompany,
+  SecDocument,
+  SecDocumentFormat,
+  SecDocumentParams,
+  SecDocumentText,
+  SecDocumentTextParams,
   SecFact,
   SecFactsParams,
   SecFiling,
@@ -19,11 +24,14 @@ import type {
 import {
   Hip3FilingArrayResponseSchema,
   SecCompanyArrayResponseSchema,
+  SecDocumentArrayResponseSchema,
+  SecDocumentTextResponseSchema,
   SecFactArrayResponseSchema,
   SecFilingArrayResponseSchema,
   SecFilingResponseSchema,
 } from '../schemas';
-import { checkLimit, pinnedEnd, walkCursor } from './paging';
+import { OxArchiveError } from '../types';
+import { checkLimit, checkOneOf, pinnedEnd, walkCursor } from './paging';
 
 /** Largest page `client.sec.filings.list()` and `client.hyperliquid.hip3.filings.list()` accept. */
 export const SEC_FILINGS_MAX_LIMIT = 200;
@@ -33,6 +41,15 @@ export const SEC_COMPANIES_MAX_LIMIT = 100;
 
 /** Most values the `form` and `items` filters take. */
 export const SEC_FILTER_MAX_VALUES = 20;
+
+/** The formats a document's text is served in. */
+export const SEC_DOCUMENT_FORMATS: readonly SecDocumentFormat[] = ['text', 'original'];
+
+/** Fewest characters one page of a document's text can ask for. */
+export const SEC_DOCUMENT_MIN_LIMIT = 1_000;
+
+/** Most characters one page of a document's text holds (also the default). */
+export const SEC_DOCUMENT_MAX_LIMIT = 1_000_000;
 
 const ACCESSION = /^\d{10}-\d{2}-\d{6}$/;
 
@@ -70,6 +87,25 @@ function checkCompany(params: { cik?: unknown; ticker?: unknown; market?: unknow
 
 function cikParam(cik: number | string | undefined): string | undefined {
   return present(cik) ? String(cik).trim() : undefined;
+}
+
+/** The `{seq}` path segment: a document's sequence number, 1 or more. */
+function seqPath(seq: unknown): string {
+  const n = typeof seq === 'string' && /^\d+$/.test(seq.trim()) ? Number(seq.trim()) : seq;
+  if (typeof n !== 'number' || !Number.isInteger(n) || n < 1 || n > 999_999) {
+    throw new TypeError('seq must be a document sequence number (1, 2, ...) from client.sec.filings.documents()');
+  }
+  return String(n);
+}
+
+function checkDocumentParams(params: SecDocumentParams): void {
+  checkOneOf(params.format, SEC_DOCUMENT_FORMATS, 'format', 'an SEC document');
+  if (
+    params.limit !== undefined &&
+    (!Number.isInteger(params.limit) || params.limit < SEC_DOCUMENT_MIN_LIMIT || params.limit > SEC_DOCUMENT_MAX_LIMIT)
+  ) {
+    throw new RangeError(`limit must be an integer from ${SEC_DOCUMENT_MIN_LIMIT} to ${SEC_DOCUMENT_MAX_LIMIT} characters for an SEC document`);
+  }
 }
 
 /** The `{accession}` path segment; refuses anything that is not an accession number before sending. */
@@ -167,6 +203,91 @@ export class SecFilingsResource {
     );
     return response.data;
   }
+
+  /**
+   * List every document of a filing by sequence (1 is the filing itself):
+   * its type, file name and description, whether its text is held
+   * (`textAvailable`), its length in characters, and SEC's own copy (`url`).
+   * Text is held for HTML, XML and plain-text documents; attachments
+   * (images, PDFs, spreadsheets, archives), raw XBRL and asset-level data are
+   * listed with `textOmitted` saying why.
+   *
+   * A filing whose text is not held yet (new filings are read within about a
+   * minute of acceptance) is an empty list with `meta.notice`; before the
+   * text starts, `meta.coverageFrom` says where. A filing that is not held is
+   * HTTP 404 `not_found`. Unpaged. 1 credit per call.
+   *
+   * @param accession - Accession number, for example `0001045810-26-000088`
+   * @returns The documents and `meta`
+   */
+  async documents(accession: string): Promise<SecResponse<SecDocument[]>> {
+    const response = await this.http.get<ApiResponse<SecDocument[]>>(
+      `${this.basePath}/filings/${accessionPath(accession)}/documents`,
+      undefined,
+      schema<SecDocument[]>(this.http, SecDocumentArrayResponseSchema),
+    );
+    return withMeta(response);
+  }
+
+  /**
+   * Get one page of a document's text: with its markup taken out
+   * (`format: 'text'`, the default: HTML as lines with table cells separated
+   * by tabs, XML such as ownership forms as `path: value` lines, plain text
+   * as filed) or the document as filed (`format: 'original'`).
+   *
+   * Up to `limit` characters a page (default and most 1,000,000). While
+   * `nextCursor` is set, pass it back as `cursor` with the same `format` and
+   * `limit`; `offset`, `length` and `textLength` place the page in the
+   * whole. A document whose text is not held is HTTP 404 `not_found`, and
+   * the message names SEC's copy. 1 credit per call.
+   *
+   * @param accession - Accession number, for example `0001045810-26-000088`
+   * @param seq - The document's sequence number from `documents()` (1 is the filing itself)
+   * @param params - `format`, `limit` and `cursor`
+   * @returns The page, `nextCursor` and `hasMore`, and `meta`
+   */
+  async document(accession: string, seq: number, params: SecDocumentParams = {}): Promise<SecResponse<SecDocumentText>> {
+    const path = `${this.basePath}/filings/${accessionPath(accession)}/documents/${seqPath(seq)}`;
+    checkDocumentParams(params);
+    const response = await this.http.get<ApiResponse<SecDocumentText>>(
+      path,
+      { format: params.format, limit: params.limit, cursor: params.cursor },
+      schema<SecDocumentText>(this.http, SecDocumentTextResponseSchema),
+    );
+    return withMeta(response);
+  }
+
+  /**
+   * Read a document's whole text, following `nextCursor` page by page, and
+   * return it as one string. Each page costs 1 credit; the default page is
+   * 1,000,000 characters, so most documents take one call.
+   *
+   * @param accession - Accession number, for example `0001045810-26-000088`
+   * @param seq - The document's sequence number from `documents()`
+   * @param params - `format` and the page size `limit`
+   */
+  async documentText(accession: string, seq: number, params: SecDocumentTextParams = {}): Promise<string> {
+    const parts: string[] = [];
+    let cursor: string | undefined;
+    for (;;) {
+      const page = await this.document(accession, seq, { ...params, cursor });
+      parts.push(page.data.text);
+      const next = page.nextCursor;
+      if (next === undefined || next === null || next === '') {
+        return parts.join('');
+      }
+      if (next === cursor) {
+        throw new OxArchiveError(
+          `The API returned the cursor it was sent (${next}), so the next page would repeat this one. ` +
+            'Stopped to avoid a loop; retry, or page by hand from this cursor.',
+          500,
+          page.meta?.requestId,
+          'internal_error',
+        );
+      }
+      cursor = next;
+    }
+  }
 }
 
 /** A company's reported XBRL values (`client.sec.facts`). */
@@ -249,7 +370,8 @@ export class SecCompaniesResource {
 /**
  * SEC EDGAR data (`client.sec`): SEC EDGAR filings from 1980, each with its
  * acceptance time to the second, each company's reported XBRL values as known at any past
- * time, and companies with their Hyperliquid markets. Filings of companies
+ * time, the text of filings' documents, and companies with their Hyperliquid
+ * markets. Filings of companies
  * with a HIP-3 market, with what each perp did after them, are on
  * `client.hyperliquid.hip3.filings`.
  *
@@ -272,7 +394,7 @@ export class SecCompaniesResource {
  * ```
  */
 export class SecResource {
-  /** Filings: a page, every page, or one by accession number. */
+  /** Filings: a page, every page, one by accession number, and the text of its documents. */
   public readonly filings: SecFilingsResource;
   /** A company's reported XBRL values, as known at any past time. */
   public readonly facts: SecFactsResource;
