@@ -63,3 +63,13 @@ export {
   SPORTS_EVENTS_MAX_LIMIT,
   SPORTS_HISTORY_MAX_LIMIT,
 } from './sports';
+export {
+  SecResource,
+  SecFilingsResource,
+  SecFactsResource,
+  SecCompaniesResource,
+  Hip3FilingsResource,
+  SEC_FILINGS_MAX_LIMIT,
+  SEC_COMPANIES_MAX_LIMIT,
+  SEC_FILTER_MAX_VALUES,
+} from './sec';

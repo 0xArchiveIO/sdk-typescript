@@ -11,19 +11,86 @@ const section = (text: string, start: string, end: string): string => {
   return text.slice(from, to);
 };
 
-describe('1.21.0 release surface', () => {
+describe('1.22.0 release surface', () => {
   const readme = readRepoFile('README.md');
   const changelog = readRepoFile('CHANGELOG.md');
   const pkg = JSON.parse(readRepoFile('package.json')) as { version: string; description: string; keywords: string[] };
 
   it('carries one aligned version', () => {
-    expect(pkg.version).toBe('1.21.0');
+    expect(pkg.version).toBe('1.22.0');
+    expect(changelog.indexOf('## 1.22.0')).toBeGreaterThanOrEqual(0);
+    expect(changelog.indexOf('## 1.22.0')).toBeLessThan(changelog.indexOf('## 1.21.0'));
+  });
+
+  it('documents SEC EDGAR: every method, the floors, point in time, reactions, credits, plans and the credit line', () => {
+    const sec = section(readme, '### SEC EDGAR Filings', '### Web3 Authentication');
+    for (const text of [
+      '`sec.filings.list({ cik?, ticker?, market?, form?, items?, start?, end?, cursor?, limit? })`',
+      '`sec.filings.iterate(',
+      '`sec.filings.get(accession)`',
+      '`sec.facts.history({ cik? or ticker?, concept, unit?, start?, end?, asOf? })`',
+      '`sec.companies.list({ q?, limit? })`',
+      '`hyperliquid.hip3.filings.list({ symbol?, form?, items?, start?, end?, cursor?, limit? })`',
+      '`hyperliquid.hip3.filings.iterate(',
+      'GET /v1/sec/filings/{accession}',
+      'GET /v1/hyperliquid/hip3/filings',
+      '`acceptedAt`',
+      '`observedAt`',
+      '`firstValue`',
+      '`meta.asOf`',
+      '`nextOpen`',
+      '`movePct`',
+      'null (never 0)',
+      '2026-02-16 16:57 UTC',
+      '`meta.coverageFrom`',
+      'Build, Pro, Scale and Enterprise plans',
+      'Each call costs 1 credit',
+      '`PlanRequiredError`',
+      '`invalid_parameter`',
+      '`not_found`',
+      'Source: SEC EDGAR.',
+      'the SEC does not endorse it',
+    ]) {
+      expect(sec).toContain(text);
+    }
+    const coverage = section(readme, '**SEC EDGAR** coverage', '## Free Plan');
+    for (const floor of ['1980-01-02 05:00', '2009-04-15', '2026-02-16 16:57']) {
+      expect(coverage).toContain(floor);
+    }
+    expect(pkg.description).toContain('SEC EDGAR');
+    expect(pkg.keywords).toContain('sec-edgar');
+    const notes = section(changelog, '## 1.22.0', '## 1.21.0');
+    for (const text of ['`client.sec`', '`sec.facts.history(', '`client.hyperliquid.hip3.filings.list(', '`SecResponse`', '`sec_filings`', '`sec.filing`']) {
+      expect(notes).toContain(text);
+    }
+    for (const text of [sec, coverage, notes]) {
+      expect(text).not.toContain('\u2014');
+      expect(text).not.toMatch(/\b(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sep(tember)?|oct(ober)?|nov(ember)?|dec(ember)?) 20[0-9]{2} ?(\+|onwards?\b)/i);
+      expect(text).not.toMatch(/\bofficial\b|endorsed by|partner(ed)? with the sec/i);
+    }
+  });
+
+  it('exports the SEC client', async () => {
+    const sdk = await import('../src');
+    const client = new sdk.OxArchive({ apiKey: 'test-key' });
+    expect('sec' in client).toBe(true);
+    expect('filings' in client.hyperliquid.hip3).toBe(true);
+    expect(sdk.SEC_FILINGS_MAX_LIMIT).toBe(200);
+  });
+});
+
+describe('1.21.0 release surface', () => {
+  const readme = readRepoFile('README.md');
+  const changelog = readRepoFile('CHANGELOG.md');
+  const pkg = JSON.parse(readRepoFile('package.json')) as { version: string; description: string; keywords: string[] };
+
+  it('keeps its changelog entry in order', () => {
     expect(changelog.indexOf('## 1.21.0')).toBeGreaterThanOrEqual(0);
     expect(changelog.indexOf('## 1.21.0')).toBeLessThan(changelog.indexOf('## 1.20.1'));
   });
 
   it('documents sports odds: every method, the paging rule, credits and plans', () => {
-    const sports = section(readme, '### Sports Odds', '### Web3 Authentication');
+    const sports = section(readme, '### Sports Odds', '### SEC EDGAR Filings');
     for (const text of [
       '`sports.leagues.list()`',
       '`sports.venues.list()`',
@@ -69,7 +136,7 @@ describe('1.21.0 release surface', () => {
   });
 
   it('names the public sports venues and points to the venues call for coverage', () => {
-    const sports = section(readme, '### Sports Odds', '### Web3 Authentication');
+    const sports = section(readme, '### Sports Odds', '### SEC EDGAR Filings');
     const notes = section(changelog, '## 1.21.0', '## 1.20.1');
     for (const text of [sports, notes]) {
       for (const venue of ['HIP-4', 'Kalshi', 'Polymarket', 'Polymarket US']) {
