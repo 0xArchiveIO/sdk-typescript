@@ -51,3 +51,15 @@ export {
   MOMENTUM_INTERVALS,
   MOMENTUM_MAX_LIMIT,
 } from './momentum';
+export {
+  SportsResource,
+  SportsLeaguesResource,
+  SportsVenuesResource,
+  SportsCoverageResource,
+  SportsEventsResource,
+  SportsOddsResource,
+  SPORTS_MARKETS,
+  SPORTS_EVENT_STATUSES,
+  SPORTS_EVENTS_MAX_LIMIT,
+  SPORTS_HISTORY_MAX_LIMIT,
+} from './sports';

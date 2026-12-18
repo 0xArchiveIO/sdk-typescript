@@ -7,6 +7,42 @@ semantic versioning.
 
 ## Unreleased
 
+## 1.21.0 (2026-12-19)
+
+Sports odds are available through the API, so the sports surface removed in
+1.20.0 is back, with the same methods and types as 1.19.0.
+
+### Added
+- Sports odds on `client.sports`: main game lines (moneyline, spread and
+  total) on HIP-4, Kalshi, Polymarket and Polymarket US, matched across
+  venues into one canonical event per game.
+  - `sports.leagues.list()` and `sports.venues.list()`: the leagues and the
+    venues served, each venue with its kind, price format, clock, fee
+    schedule and first served instant (`availableFrom`).
+  - `sports.coverage.get({ venues, start, end })`: each venue's first served
+    instant and its coverage gaps in a window.
+  - `sports.events.list({ league, status, venue, start, end, cursor, limit })`
+    returns one page of events by scheduled start, and
+    `sports.events.iterate()` follows every page. `sports.events.get(eventId)`
+    returns one event with each venue's listing and the current main line of
+    every market on every venue.
+  - `sports.odds.current(eventId, { market, venues, lines, outcomes })` and
+    `sports.odds.get(eventId, { timestamp, ... })`: each venue's prices now
+    or at an instant.
+  - `sports.odds.history(eventId, { market, venues, outcomes, start, end, cursor, limit })`
+    returns one page of every price change over a window, and
+    `sports.odds.iterateHistory()` follows every page.
+- The sports exports: the `Sports*` types and their `Validated*` forms, the
+  `Sports*Schema` Zod schemas, the `Sports*Resource` classes, the
+  `SportsResponse` type, the constants `SPORTS_MARKETS`,
+  `SPORTS_EVENT_STATUSES`, `SPORTS_EVENTS_MAX_LIMIT` and
+  `SPORTS_HISTORY_MAX_LIMIT`, and `meta.eventId`.
+- `CapabilityVenue` (`Venue` or `'all'`): `Capability.venue` accepts the
+  sports rows (`sports_events`, `sports_odds`), which belong to no single
+  venue.
+
+The package still ships without source maps, as in 1.20.0.
+
 ## 1.20.1 (2026-12-14)
 
 Documentation only. No code changes.

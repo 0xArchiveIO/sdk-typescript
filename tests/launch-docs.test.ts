@@ -11,12 +11,81 @@ const section = (text: string, start: string, end: string): string => {
   return text.slice(from, to);
 };
 
-describe('1.20.1 release surface', () => {
+describe('1.21.0 release surface', () => {
+  const readme = readRepoFile('README.md');
   const changelog = readRepoFile('CHANGELOG.md');
-  const pkg = JSON.parse(readRepoFile('package.json')) as { version: string };
+  const pkg = JSON.parse(readRepoFile('package.json')) as { version: string; description: string; keywords: string[] };
 
   it('carries one aligned version', () => {
-    expect(pkg.version).toBe('1.20.1');
+    expect(pkg.version).toBe('1.21.0');
+    expect(changelog.indexOf('## 1.21.0')).toBeGreaterThanOrEqual(0);
+    expect(changelog.indexOf('## 1.21.0')).toBeLessThan(changelog.indexOf('## 1.20.1'));
+  });
+
+  it('documents sports odds: every method, the paging rule, credits and plans', () => {
+    const sports = section(readme, '### Sports Odds', '### Web3 Authentication');
+    for (const text of [
+      '`sports.leagues.list()`',
+      '`sports.venues.list()`',
+      '`sports.coverage.get({ venues?, start?, end? })`',
+      '`sports.events.list({ league?, status?, venue?, start?, end?, cursor?, limit? })`',
+      '`sports.events.iterate(',
+      '`sports.events.get(eventId)`',
+      '`sports.odds.current(eventId, { market?, venues?, lines?, outcomes? })`',
+      '`sports.odds.get(eventId, { timestamp?',
+      '`sports.odds.history(eventId, { market?, venues?, outcomes?, start?, end?, cursor?, limit? })`',
+      '`sports.odds.iterateHistory(',
+      'GET /v1/sports/odds/{event_id}/history',
+      '`availableFrom`',
+      '`feeAdjusted`',
+      '`collected: false`',
+      '`meta.notice`',
+      'the cursor carries the window',
+      '1 credit per call',
+      '1 credit per 1,000 rows, at least 1 per call',
+      'Free included',
+      '`invalid_parameter`',
+      '`not_found`',
+      '`body.mergedInto`',
+    ]) {
+      expect(sports).toContain(text);
+    }
+    expect(pkg.description).toContain('sports odds');
+    expect(pkg.keywords).toContain('sports-odds');
+    const notes = section(changelog, '## 1.21.0', '## 1.20.1');
+    for (const text of ['`client.sports`', '`sports.odds.history(', '`CapabilityVenue`', '`SportsResponse`', '`meta.eventId`']) {
+      expect(notes).toContain(text);
+    }
+    for (const text of [sports, notes]) {
+      expect(text).not.toContain('\u2014');
+    }
+  });
+
+  it('exports the sports client', async () => {
+    const sdk = await import('../src');
+    const client = new sdk.OxArchive({ apiKey: 'test-key' });
+    expect('sports' in client).toBe(true);
+    expect(sdk.SPORTS_MARKETS).toEqual(['moneyline', 'spread', 'total']);
+  });
+
+  it('names the public sports venues and points to the venues call for coverage', () => {
+    const sports = section(readme, '### Sports Odds', '### Web3 Authentication');
+    const notes = section(changelog, '## 1.21.0', '## 1.20.1');
+    for (const text of [sports, notes]) {
+      for (const venue of ['HIP-4', 'Kalshi', 'Polymarket', 'Polymarket US']) {
+        expect(text).toContain(venue);
+      }
+      expect(text).not.toMatch(/\bofficial\b|licen[cs]ed/i);
+    }
+    expect(sports).not.toMatch(/20\d\d-\d\d-\d\d/);
+    expect(readme).toContain('`client.sports.venues.list()` returns each venue\'s first served instant');
+  });
+});
+
+describe('1.20.1 release surface', () => {
+  const changelog = readRepoFile('CHANGELOG.md');
+
+  it('keeps its changelog entry in order', () => {
     expect(changelog.indexOf('## 1.20.1')).toBeGreaterThanOrEqual(0);
     expect(changelog.indexOf('## 1.20.1')).toBeLessThan(changelog.indexOf('## 1.20.0'));
     expect(section(changelog, '## 1.20.1', '## 1.20.0')).not.toContain('\u2014');
@@ -24,24 +93,12 @@ describe('1.20.1 release surface', () => {
 });
 
 describe('1.20.0 release surface', () => {
-  const readme = readRepoFile('README.md');
   const changelog = readRepoFile('CHANGELOG.md');
-  const pkg = JSON.parse(readRepoFile('package.json')) as { version: string; description: string; keywords: string[] };
 
   it('keeps its changelog entries in order', () => {
     expect(changelog.indexOf('## 1.20.0')).toBeGreaterThanOrEqual(0);
     expect(changelog.indexOf('## 1.20.0')).toBeLessThan(changelog.indexOf('## 1.19.0'));
     expect(changelog.indexOf('## 1.19.0')).toBeLessThan(changelog.indexOf('## 1.18.1'));
-  });
-
-  it('no longer offers sports odds', async () => {
-    expect(readme.toLowerCase()).not.toContain('sports');
-    expect(pkg.description.toLowerCase()).not.toContain('sports');
-    expect(pkg.keywords).not.toContain('sports-odds');
-    const sdk = await import('../src');
-    expect(Object.keys(sdk).filter((name) => /sports/i.test(name))).toEqual([]);
-    const client = new sdk.OxArchive({ apiKey: 'test-key' });
-    expect('sports' in client).toBe(false);
     const notes = section(changelog, '## 1.20.0', '## 1.19.0');
     for (const text of ['`client.sports`', '`CapabilityVenue`', '`meta.eventId`']) {
       expect(notes).toContain(text);
