@@ -7,7 +7,7 @@ semantic versioning.
 
 ## Unreleased
 
-## 1.23.0
+## 1.23.0 (2026-12-19)
 
 The text of SEC EDGAR filings: every document of a filing, and its text with
 the markup taken out or as filed. Source: SEC EDGAR. Build, Pro, Scale and
