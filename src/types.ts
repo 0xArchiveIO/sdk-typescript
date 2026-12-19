@@ -3280,6 +3280,342 @@ export interface SportsResponse<T> extends CursorResponse<T> {
 }
 
 // =============================================================================
+// SEC EDGAR Types
+// =============================================================================
+
+/**
+ * Comma-separated or listed values for the `form` and `items` filters: one
+ * string (`'8-K'` or `'8-K,10-Q'`) or a list (`['8-K', '10-Q']`), sent as one
+ * comma-separated value. At most 20 values.
+ */
+export type SecFilterValues = string | readonly string[];
+
+/**
+ * Parameters for one page of SEC filings (`client.sec.filings.list()`).
+ *
+ * Pass at most one of `cik`, `ticker` and `market`. Without one, the window
+ * defaults to the 30 days before `end`. With one and no `start`, the
+ * company's filings come newest first and page back through its whole
+ * history, one window of up to 1,460 days per page, to 1980-01-02. To page,
+ * pass the previous page's `nextCursor` as `cursor` with the same filters and
+ * window; a page can be short or empty while `hasMore` is true, so stop only
+ * when `hasMore` is false.
+ */
+export interface SecFilingsParams {
+  /** Company CIK, up to 10 digits (leading zeros allowed). */
+  cik?: number | string;
+  /** Stock ticker as SEC lists it (`'NVDA'`), resolved to its company's CIK. */
+  ticker?: string;
+  /**
+   * A Hyperliquid market (`'xyz:NVDA'`, case-sensitive), resolved to its
+   * company through the curated company map. A market that is not a company
+   * (commodities, indexes, currencies, crypto, ETFs) is HTTP 404 `not_found`.
+   */
+  market?: string;
+  /** Form types as SEC writes them (`'8-K'`, `['10-Q', '10-K']`). */
+  form?: SecFilterValues;
+  /** Form 8-K item codes (`'2.02'` for results): filings carrying any of them. */
+  items?: SecFilterValues;
+  /**
+   * Earliest acceptance time (Unix ms, ISO 8601 string or `Date`). Default 30
+   * days before `end`; with a company and no `start`, newest first, paged back
+   * to 1980-01-02 through `nextCursor` (one window of up to 1,460 days per
+   * page). An explicit `start` more than 1,460 days before `end` is HTTP 400
+   * `historical_range_exceeded`.
+   */
+  start?: Timestamp;
+  /** Latest acceptance time, inclusive (Unix ms, ISO 8601 string or `Date`). Defaults to now. */
+  end?: Timestamp;
+  /** The previous page's `nextCursor`, passed back unchanged with the same filters. */
+  cursor?: string;
+  /** Filings per page, 1 to 200 (default 50). */
+  limit?: number;
+}
+
+/**
+ * Parameters for `client.sec.filings.iterate()`. When `end` is left out, the
+ * iterator fixes it to the current time before the first request and sends
+ * that same `end` on every page.
+ */
+export type SecFilingsIterateParams = Omit<SecFilingsParams, 'cursor'>;
+
+/**
+ * Parameters for `client.sec.facts.history()`: one XBRL concept of one
+ * company. `cik` or `ticker` and `concept` are required.
+ */
+export interface SecFactsParams {
+  /** Company CIK, up to 10 digits. One of `cik` and `ticker`. */
+  cik?: number | string;
+  /** Stock ticker as SEC lists it (`'NVDA'`). One of `cik` and `ticker`. */
+  ticker?: string;
+  /** XBRL concept (`'NetIncomeLoss'`), optionally with its taxonomy (`'us-gaap:Revenues'`). */
+  concept: string;
+  /** Unit (`'USD'`, `'USD/shares'`, `'shares'`, `'pure'`). Default every unit. */
+  unit?: string;
+  /** Earliest period end (Unix ms, ISO 8601 string or `Date`; the UTC date counts). */
+  start?: Timestamp;
+  /** Latest period end (Unix ms, ISO 8601 string or `Date`; the UTC date counts). */
+  end?: Timestamp;
+  /**
+   * What was known at this time (Unix ms, ISO 8601 string or `Date`): only
+   * values from filings accepted by then, the latest per period. Default:
+   * as known now.
+   */
+  asOf?: Timestamp;
+}
+
+/** Parameters for `client.sec.companies.list()`. */
+export interface SecCompaniesParams {
+  /** A CIK, a ticker or part of a company name, at most 100 characters. Without it, the companies with a Hyperliquid market. */
+  q?: string;
+  /** Companies, 1 to 100 (default 20). */
+  limit?: number;
+}
+
+/**
+ * Parameters for one page of filings of companies with a HIP-3 market
+ * (`client.hyperliquid.hip3.filings.list()`). Without `symbol` the window
+ * defaults to the 30 days before `end`; with it and no `start`, from the
+ * first HIP-3 order book (2026-02-16 16:57 UTC), paged back through
+ * `nextCursor`. Stop only when `hasMore` is false.
+ */
+export interface Hip3FilingsParams {
+  /** A HIP-3 market (`'xyz:NVDA'`, case-sensitive): only its company's filings and only this market's reaction. */
+  symbol?: string;
+  /** Form types as SEC writes them (`'8-K'`, `['10-Q', '10-K']`). */
+  form?: SecFilterValues;
+  /** Form 8-K item codes (`'2.02'` for results): filings carrying any of them. */
+  items?: SecFilterValues;
+  /**
+   * Earliest acceptance time (Unix ms, ISO 8601 string or `Date`). Default 30
+   * days before `end`; with `symbol` and no `start`, from the first HIP-3
+   * order book (2026-02-16 16:57 UTC), paged back through `nextCursor`.
+   */
+  start?: Timestamp;
+  /** Latest acceptance time, inclusive (Unix ms, ISO 8601 string or `Date`). Defaults to now. */
+  end?: Timestamp;
+  /** The previous page's `nextCursor`, passed back unchanged with the same filters. */
+  cursor?: string;
+  /** Filings per page, 1 to 200 (default 50). */
+  limit?: number;
+}
+
+/**
+ * Parameters for `client.hyperliquid.hip3.filings.iterate()`. When `end` is
+ * left out, the iterator fixes it to the current time before the first
+ * request and sends that same `end` on every page.
+ */
+export type Hip3FilingsIterateParams = Omit<Hip3FilingsParams, 'cursor'>;
+
+/** A Form 8-K item on a filing: its code and SEC's title for it (null for a code SEC does not name). */
+export interface SecFilingItem {
+  /** Item code, for example `2.02`. */
+  code: string;
+  /** SEC's title, for example `Results of Operations and Financial Condition`. */
+  title: string | null;
+}
+
+/** One filer of a filing (an insider's Form 4 lists the insider and the issuer). */
+export interface SecFilingCompany {
+  /** CIK. */
+  cik: number;
+  /** Company name as SEC records it. */
+  name: string;
+}
+
+/**
+ * One SEC EDGAR filing with all its filers. `acceptedAt` is when EDGAR
+ * accepted it (UTC, to the second); filings accepted before 2002-04-29 carry
+ * SEC's placeholder acceptance time, midnight Eastern. For filings loaded
+ * from SEC's archive (everything accepted before 2026-12-18 22:30 UTC),
+ * `observedAt` equals `acceptedAt` and does not mark when 0xArchive held it;
+ * filings the nightly refresh adds carry the refresh time. For filings the
+ * live poll catches, usually within a minute of acceptance, it is when
+ * 0xArchive first held them. Unknown times are null, never 0.
+ */
+export interface SecFiling {
+  /** Accession number, for example `0001045810-26-000088`. */
+  accession: string;
+  /** Form type as SEC writes it (`8-K`, `10-Q`, `4`, `SC 13D` ...). */
+  form: string;
+  /** Form 8-K items, with SEC's titles. Empty for other forms. */
+  items: SecFilingItem[];
+  /** When EDGAR accepted the filing (RFC 3339 UTC, to the second). */
+  acceptedAt: string | null;
+  /** `acceptedAt` in Unix ms. */
+  acceptedAtMs: number | null;
+  /** SEC's filing date (`YYYY-MM-DD`). */
+  filedDate: string;
+  /** Period of report (`YYYY-MM-DD`), where the filing has one. */
+  periodOfReport: string | null;
+  /**
+   * When 0xArchive first held the filing (RFC 3339 UTC) for filings the live
+   * poll catches; equal to `acceptedAt` for filings loaded from SEC's archive,
+   * and the refresh time for filings the nightly refresh adds.
+   */
+  observedAt: string | null;
+  /** `observedAt` in Unix ms. */
+  observedAtMs: number | null;
+  /** All its filers, by CIK. */
+  companies: SecFilingCompany[];
+  /** File name of the primary document. Null on a filing first seen live until the nightly refresh fills it. */
+  primaryDocument: string | null;
+  /** Size of the submission in bytes. Null until known. */
+  sizeBytes: number | null;
+  /** Whether the filing carries XBRL. Null until known. */
+  isXbrl: boolean | null;
+  /** Whether the filing carries inline XBRL. Null until known. */
+  isInlineXbrl: boolean | null;
+  /** The primary document on sec.gov. */
+  url: string | null;
+  /** The filing's index page on sec.gov. */
+  indexUrl: string;
+}
+
+/** The status of a HIP-3 reaction: `measuring` until every point has passed, then `final`. */
+export type SecReactionStatus = 'measuring' | 'final';
+
+/**
+ * One point of a HIP-3 reaction: the order book's mid at or before the point,
+ * no older than 15 minutes, else null (never 0).
+ */
+export interface SecReactionPoint {
+  /** The point (RFC 3339 UTC). */
+  time: string | null;
+  /** The point in Unix ms. */
+  timeMs: number | null;
+  /** The book's mid at the point, null where none was within 15 minutes or the point has not passed. */
+  mid: number | null;
+  /** When the book snapshot read was taken (RFC 3339 UTC). */
+  bookTime: string | null;
+  /** `bookTime` in Unix ms. */
+  bookTimeMs: number | null;
+  /** Move from the mid at acceptance, in percent, rounded to 2 decimals. Absent on `at`. */
+  movePct?: number | null;
+}
+
+/**
+ * What a HIP-3 perp did after its company's filing: the book's mid at
+ * acceptance (`at`) and at +5 minutes, +1 hour, +24 hours and the next
+ * regular US equity open (09:30 ET, `nextOpen`), with the move from
+ * acceptance. The keys `5m`, `1h` and `24h` are kept as the API sends them.
+ */
+export interface SecReaction {
+  /** `measuring` or `final`. */
+  status: SecReactionStatus | (string & {});
+  /** The mid at acceptance. */
+  at: SecReactionPoint;
+  /** Five minutes after acceptance. */
+  '5m': SecReactionPoint;
+  /** One hour after acceptance. */
+  '1h': SecReactionPoint;
+  /** 24 hours after acceptance. */
+  '24h': SecReactionPoint;
+  /** The next regular US equity open (09:30 ET) after acceptance. */
+  nextOpen: SecReactionPoint;
+  /** When it was measured (RFC 3339 UTC). */
+  measuredAt: string | null;
+}
+
+/** One HIP-3 market of a filing's company, with its reaction (null until measured). */
+export interface Hip3FilingMarket {
+  /** HIP-3 market, for example `xyz:NVDA`. */
+  symbol: string;
+  /** The filer's CIK this market maps to. */
+  cik: number;
+  /** The perp's reaction, or null until it has been measured. */
+  reaction: SecReaction | null;
+}
+
+/** A filing of a company with a HIP-3 market, with each market's reaction. */
+export interface Hip3Filing extends SecFiling {
+  /** The company's HIP-3 markets (only `symbol` when it was given), each with its reaction. */
+  markets: Hip3FilingMarket[];
+}
+
+/**
+ * One period's reported value of an XBRL concept, as known at `meta.asOf`
+ * (or now): the report from the latest filing accepted by then. `firstValue`
+ * and `reports` show whether the period was reported again with a different value.
+ */
+export interface SecFact {
+  /** Taxonomy, for example `us-gaap`, `ifrs-full` or `dei`. */
+  taxonomy: string;
+  /** Concept, for example `NetIncomeLoss`. */
+  concept: string;
+  /** Unit, for example `USD` or `USD/shares`. */
+  unit: string;
+  /** Period start (`YYYY-MM-DD`); null for an instant (a balance-sheet value). */
+  periodStart: string | null;
+  /** Period end (`YYYY-MM-DD`). */
+  periodEnd: string;
+  /** The value, in `unit`. */
+  value: number;
+  /** Accession number of the reporting filing. */
+  accession: string;
+  /** Form of the reporting filing. */
+  form: string;
+  /** Fiscal year of the reporting filing. */
+  fy: number | null;
+  /** Fiscal period of the reporting filing (`FY`, `Q1` ...). */
+  fp: string | null;
+  /** Filing date of the reporting filing (`YYYY-MM-DD`). */
+  filedDate: string;
+  /** SEC's calendar frame, for example `CY2016Q1`, where SEC assigns one. */
+  frame: string | null;
+  /** When the reporting filing was accepted (RFC 3339 UTC). */
+  acceptedAt: string | null;
+  /** `acceptedAt` in Unix ms. */
+  acceptedAtMs: number | null;
+  /** Reports of this period known by then. */
+  reports: number;
+  /** The first-reported value of the period. */
+  firstValue: number;
+  /** Accession number of the first report. */
+  firstAccession: string;
+}
+
+/** A Hyperliquid market of an SEC company. */
+export interface SecCompanyMarket {
+  /** Venue, for example `hip3`. */
+  venue: string;
+  /** Market symbol, for example `xyz:NVDA`. */
+  symbol: string;
+}
+
+/** A company that files with the SEC, with its Hyperliquid markets. */
+export interface SecCompany {
+  /** CIK. */
+  cik: number;
+  /** Name as SEC records it. */
+  name: string;
+  /** Tickers, from SEC's ticker list. */
+  tickers: string[];
+  /** Exchanges, in the same order as `tickers`. */
+  exchanges: string[];
+  /** Entity type, for example `operating`. */
+  entityType: string;
+  /** Standard Industrial Classification code. */
+  sic: string;
+  /** SIC description. */
+  sicDescription: string;
+  /** Former names. */
+  formerNames: string[];
+  /** Hyperliquid markets mapped to this company (the curated company map). */
+  markets: SecCompanyMarket[];
+}
+
+/**
+ * An SEC response with its `meta`: on paged routes `nextCursor` and
+ * `hasMore`; on facts `asOf`; on HIP-3 filings with `symbol`, `symbol` and
+ * `venue`, and `coverageFrom` and `notice` when `start` is before the first
+ * HIP-3 order book.
+ */
+export interface SecResponse<T> extends CursorResponse<T> {
+  meta: ApiMeta;
+}
+
+// =============================================================================
 // Capabilities
 // =============================================================================
 
@@ -3326,12 +3662,15 @@ export type CapabilityDatatype =
   | 'positioning'
   | 'sports_events'
   | 'sports_odds'
+  | 'sec_filings'
+  | 'sec_facts'
   | (string & {});
 
 /**
  * The `venue` of a capabilities row: one of the market venues
  * ({@link Venue}), or `all` for the rows that belong to no single venue
- * (the sports odds rows, `sports_events` and `sports_odds`).
+ * (the sports odds rows, `sports_events` and `sports_odds`, and the SEC
+ * rows, `sec_filings` and `sec_facts`).
  */
 export type CapabilityVenue = Venue | 'all';
 
@@ -5001,6 +5340,26 @@ export interface WebhookSubscriptionConfig {
   symbols?: string[];
   /** Wallets to match, for an address-scoped event type. Each must already be on your watched list. */
   addresses?: string[];
+  /**
+   * `sec.filing` only: form types to match, exact (`['8-K']`). A string is
+   * read as comma-separated.
+   */
+  form?: string | string[];
+  /** `sec.filing` only: Form 8-K item codes (`['2.02']`); a filing matches when it carries any of them. */
+  items?: string | string[];
+  /**
+   * `sec.filing` only: companies by CIK. With `ticker` and `market` they form
+   * one set, and a filing matches when one of its filers is in it.
+   */
+  cik?: number | string | Array<number | string>;
+  /** `sec.filing` only: companies by ticker, resolved to CIKs through SEC's ticker list. */
+  ticker?: string | string[];
+  /**
+   * `sec.filing` only: companies by Hyperliquid market (`xyz:NVDA`,
+   * case-sensitive), resolved through the curated company map. A market that
+   * is not a company matches nothing.
+   */
+  market?: string | string[];
   /**
    * Declared parameters for the event type, such as `window_s` or
    * `threshold_usd`. A declared parameter left out is stored at its default;

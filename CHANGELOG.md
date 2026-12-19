@@ -7,6 +7,43 @@ semantic versioning.
 
 ## Unreleased
 
+## 1.22.0 (2026-12-19)
+
+SEC EDGAR data: SEC EDGAR filings from 1980, each with its acceptance time
+to the second, each company's financial facts as known at any past time, and
+what each HIP-3 perp did after its company's filings. Source: SEC EDGAR. Build, Pro,
+Scale and Enterprise plans; 1 credit per call.
+
+### Added
+- `client.sec`:
+  - `sec.filings.list({ cik, ticker, market, form, items, start, end, cursor, limit })`
+    returns one page of filings, newest first by acceptance time, one item per
+    filing with all its filers, its 8-K items with SEC's titles, `acceptedAt`
+    (UTC, to the second; filings accepted before 2002-04-29 carry SEC's
+    placeholder, midnight Eastern), `observedAt` and the sec.gov links;
+    `sec.filings.iterate()` follows every page with `end` fixed once, and
+    `sec.filings.get(accession)` returns one filing.
+  - `sec.facts.history({ cik | ticker, concept, unit, start, end, asOf })`
+    returns one reported XBRL value per period. With `asOf`, only filings
+    accepted by then count: the first-reported value before a later filing
+    restates or revises it, the new value after, with `firstValue`,
+    `firstAccession` and `reports`.
+  - `sec.companies.list({ q, limit })`: companies by CIK, ticker or name,
+    with their tickers, exchanges and Hyperliquid markets.
+- `client.hyperliquid.hip3.filings.list({ symbol, form, items, start, end, cursor, limit })`
+  and `iterate()`: filings of companies with a HIP-3 market from 2026-02-16
+  16:57 UTC, each market with its `reaction`: the book's mid at acceptance
+  and at `5m`, `1h`, `24h` and `nextOpen` (the next 09:30 ET open), with
+  `movePct`; null, never 0, where no mid was within 15 minutes.
+- The SEC exports: the `Sec*` and `Hip3Filing*` types and their `Validated*`
+  forms, the `Sec*Schema` and `Hip3Filing*Schema` Zod schemas, the
+  `Sec*Resource` classes and `Hip3FilingsResource`, `SecResponse`, and the
+  constants `SEC_FILINGS_MAX_LIMIT`, `SEC_COMPANIES_MAX_LIMIT` and
+  `SEC_FILTER_MAX_VALUES`.
+- `CapabilityDatatype` names `sec_filings` and `sec_facts`.
+- `WebhookSubscriptionConfig` documents the `sec.filing` filters `form`,
+  `items`, `cik`, `ticker` and `market`.
+
 ## 1.21.0 (2026-12-19)
 
 Sports odds are available through the API, so the sports surface removed in

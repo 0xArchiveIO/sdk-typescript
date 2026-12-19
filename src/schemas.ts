@@ -1592,11 +1592,122 @@ export const SportsOddsHistoryRowSchema = SportsOutcomeSchema.extend({
 export const SportsOddsHistoryRowArrayResponseSchema = ApiResponseSchema(z.array(SportsOddsHistoryRowSchema));
 
 // =============================================================================
+// SEC EDGAR Schemas
+// =============================================================================
+//
+// Form types, statuses and units are plain strings so a value SEC adds later
+// does not fail validation. Times the API does not know are null.
+
+export const SecFilingItemSchema = z.object({
+  code: z.string(),
+  title: z.string().nullable(),
+});
+
+export const SecFilingCompanySchema = z.object({
+  cik: z.number().int(),
+  name: z.string(),
+});
+
+export const SecFilingSchema = z.object({
+  accession: z.string(),
+  form: z.string(),
+  items: z.array(SecFilingItemSchema),
+  acceptedAt: z.string().nullable(),
+  acceptedAtMs: z.number().nullable(),
+  filedDate: z.string(),
+  periodOfReport: z.string().nullable(),
+  observedAt: z.string().nullable(),
+  observedAtMs: z.number().nullable(),
+  companies: z.array(SecFilingCompanySchema),
+  primaryDocument: z.string().nullable(),
+  sizeBytes: z.number().nullable(),
+  isXbrl: z.boolean().nullable(),
+  isInlineXbrl: z.boolean().nullable(),
+  url: z.string().nullable(),
+  indexUrl: z.string(),
+});
+
+export const SecFilingArrayResponseSchema = ApiResponseSchema(z.array(SecFilingSchema));
+export const SecFilingResponseSchema = ApiResponseSchema(SecFilingSchema);
+
+export const SecReactionPointSchema = z.object({
+  time: z.string().nullable(),
+  timeMs: z.number().nullable(),
+  mid: z.number().nullable(),
+  bookTime: z.string().nullable(),
+  bookTimeMs: z.number().nullable(),
+  movePct: z.number().nullable().optional(),
+});
+
+export const SecReactionSchema = z.object({
+  status: z.string(),
+  at: SecReactionPointSchema,
+  '5m': SecReactionPointSchema,
+  '1h': SecReactionPointSchema,
+  '24h': SecReactionPointSchema,
+  nextOpen: SecReactionPointSchema,
+  measuredAt: z.string().nullable(),
+});
+
+export const Hip3FilingMarketSchema = z.object({
+  symbol: z.string(),
+  cik: z.number().int(),
+  reaction: SecReactionSchema.nullable(),
+});
+
+export const Hip3FilingSchema = SecFilingSchema.extend({
+  markets: z.array(Hip3FilingMarketSchema),
+});
+
+export const Hip3FilingArrayResponseSchema = ApiResponseSchema(z.array(Hip3FilingSchema));
+
+export const SecFactSchema = z.object({
+  taxonomy: z.string(),
+  concept: z.string(),
+  unit: z.string(),
+  periodStart: z.string().nullable(),
+  periodEnd: z.string(),
+  value: z.number(),
+  accession: z.string(),
+  form: z.string(),
+  fy: z.number().int().nullable(),
+  fp: z.string().nullable(),
+  filedDate: z.string(),
+  frame: z.string().nullable(),
+  acceptedAt: z.string().nullable(),
+  acceptedAtMs: z.number().nullable(),
+  reports: z.number().int(),
+  firstValue: z.number(),
+  firstAccession: z.string(),
+});
+
+export const SecFactArrayResponseSchema = ApiResponseSchema(z.array(SecFactSchema));
+
+export const SecCompanyMarketSchema = z.object({
+  venue: z.string(),
+  symbol: z.string(),
+});
+
+export const SecCompanySchema = z.object({
+  cik: z.number().int(),
+  name: z.string(),
+  tickers: z.array(z.string()),
+  exchanges: z.array(z.string()),
+  entityType: z.string(),
+  sic: z.string(),
+  sicDescription: z.string(),
+  formerNames: z.array(z.string()),
+  markets: z.array(SecCompanyMarketSchema),
+});
+
+export const SecCompanyArrayResponseSchema = ApiResponseSchema(z.array(SecCompanySchema));
+
+// =============================================================================
 // Capabilities Schemas
 // =============================================================================
 
 export const CapabilitySchema = z.object({
-  // `all`: a row that belongs to no single venue (sports odds).
+  // `all`: a row that belongs to no single venue (sports odds, SEC filings and facts).
   venue: z.union([VenueSchema, z.literal('all')]),
   datatype: z.string(),
   restRoutes: z.array(z.string()),
@@ -1663,3 +1774,7 @@ export type ValidatedSportsEvent = z.infer<typeof SportsEventSchema>;
 export type ValidatedSportsEventDetail = z.infer<typeof SportsEventDetailSchema>;
 export type ValidatedSportsOdds = z.infer<typeof SportsOddsSchema>;
 export type ValidatedSportsOddsHistoryRow = z.infer<typeof SportsOddsHistoryRowSchema>;
+export type ValidatedSecFiling = z.infer<typeof SecFilingSchema>;
+export type ValidatedHip3Filing = z.infer<typeof Hip3FilingSchema>;
+export type ValidatedSecFact = z.infer<typeof SecFactSchema>;
+export type ValidatedSecCompany = z.infer<typeof SecCompanySchema>;

@@ -14,6 +14,7 @@ import {
   WebhooksResource,
   SymbolsResource,
   SportsResource,
+  SecResource,
 } from './resources';
 
 const DEFAULT_BASE_URL = 'https://api.0xarchive.io';
@@ -34,8 +35,10 @@ const DEFAULT_TIMEOUT = 30000;
  *
  * Webhook management is on `client.webhooks`, and the public symbol
  * universe with coverage per symbol on `client.symbols`. Sports odds
- * (leagues, venues, events and each venue's prices) are on `client.sports`.
- * What each venue serves, over REST and WebSocket, and from when, is
+ * (leagues, venues, events and each venue's prices) are on `client.sports`,
+ * and SEC EDGAR filings and financial facts on `client.sec` (filings of
+ * companies with a HIP-3 market, with each perp's reaction, on
+ * `client.hyperliquid.hip3.filings`). What each venue serves, over REST and WebSocket, and from when, is
  * `client.capabilities()`.
  *
  * Every request sends `0xArchive-Version: 2026-10-01` (`API_VERSION`), the
@@ -144,6 +147,13 @@ export class OxArchive {
   public readonly sports: SportsResource;
 
   /**
+   * SEC EDGAR filings, financial facts and companies (`GET /v1/sec/*`):
+   * `sec.filings`, `sec.facts` and `sec.companies`. Source: SEC EDGAR.
+   * Build, Pro, Scale and Enterprise plans.
+   */
+  public readonly sec: SecResource;
+
+  /**
    * @deprecated Use client.hyperliquid.orderbook instead
    */
   public readonly orderbook: OrderBookResource;
@@ -205,6 +215,9 @@ export class OxArchive {
 
     // Sports odds (cross-venue)
     this.sports = new SportsResource(this.http);
+
+    // SEC EDGAR filings and financial facts (not tied to a venue)
+    this.sec = new SecResource(this.http);
 
     // Legacy resource namespaces (deprecated - use client.hyperliquid.* instead)
     // These will be removed in v2.0

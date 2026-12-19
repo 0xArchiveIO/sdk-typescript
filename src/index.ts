@@ -19,6 +19,10 @@
  *   factor on core perps (client.hyperliquid.factors.momentum)
  * - Sports odds on client.sports: leagues, venues, coverage, canonical events,
  *   and each venue's prices per event now, at an instant, and over a window
+ * - SEC EDGAR on client.sec: filings with their acceptance time to the second, each
+ *   company's XBRL facts as known at any past time, and companies with their
+ *   Hyperliquid markets; filings of companies with a HIP-3 market, with each
+ *   perp's reaction, on client.hyperliquid.hip3.filings (Build and above)
  *
  * @example
  * ```typescript
@@ -174,6 +178,18 @@ export {
   SPORTS_EVENT_STATUSES,
   SPORTS_EVENTS_MAX_LIMIT,
   SPORTS_HISTORY_MAX_LIMIT,
+} from './resources';
+
+// SEC EDGAR filings and financial facts (Build and above)
+export {
+  SecResource,
+  SecFilingsResource,
+  SecFactsResource,
+  SecCompaniesResource,
+  Hip3FilingsResource,
+  SEC_FILINGS_MAX_LIMIT,
+  SEC_COMPANIES_MAX_LIMIT,
+  SEC_FILTER_MAX_VALUES,
 } from './resources';
 
 // Webhooks: management resource and signature verification for your receiver
@@ -351,6 +367,22 @@ export {
   SportsEventDetailResponseSchema,
   SportsOddsHistoryRowSchema,
   SportsOddsHistoryRowArrayResponseSchema,
+  // SEC EDGAR schemas
+  SecFilingItemSchema,
+  SecFilingCompanySchema,
+  SecFilingSchema,
+  SecFilingArrayResponseSchema,
+  SecFilingResponseSchema,
+  SecReactionPointSchema,
+  SecReactionSchema,
+  Hip3FilingMarketSchema,
+  Hip3FilingSchema,
+  Hip3FilingArrayResponseSchema,
+  SecFactSchema,
+  SecFactArrayResponseSchema,
+  SecCompanyMarketSchema,
+  SecCompanySchema,
+  SecCompanyArrayResponseSchema,
   // HIP-3 oracle schemas
   Hip3OracleDiscoveryBoundsSchema,
   Hip3OracleExternalPriceSchema,
@@ -457,6 +489,10 @@ export {
   type ValidatedSportsEventDetail,
   type ValidatedSportsOdds,
   type ValidatedSportsOddsHistoryRow,
+  type ValidatedSecFiling,
+  type ValidatedHip3Filing,
+  type ValidatedSecFact,
+  type ValidatedSecCompany,
 } from './schemas';
 
 // Types
@@ -665,6 +701,26 @@ export type {
   SportsEventDetail,
   SportsOddsHistoryRow,
   SportsResponse,
+  // SEC EDGAR
+  SecFilterValues,
+  SecFilingsParams,
+  SecFilingsIterateParams,
+  SecFactsParams,
+  SecCompaniesParams,
+  Hip3FilingsParams,
+  Hip3FilingsIterateParams,
+  SecFilingItem,
+  SecFilingCompany,
+  SecFiling,
+  SecReactionStatus,
+  SecReactionPoint,
+  SecReaction,
+  Hip3FilingMarket,
+  Hip3Filing,
+  SecFact,
+  SecCompanyMarket,
+  SecCompany,
+  SecResponse,
   // HIP-3 oracle
   Hip3OracleDiscoveryBounds,
   Hip3OracleExternalPrice,

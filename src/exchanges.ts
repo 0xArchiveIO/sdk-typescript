@@ -48,6 +48,7 @@ import {
   BreadthMaResource,
   PositioningResource,
   FactorsResource,
+  Hip3FilingsResource,
 } from './resources';
 import {
   CoinFreshnessResponseSchema,
@@ -372,6 +373,15 @@ export class Hip3Client {
    */
   public readonly positioning: PositioningResource;
 
+  /**
+   * SEC EDGAR filings of companies with a HIP-3 market, each with every one
+   * of the company's perps and its reaction: the book's mid at acceptance and
+   * at +5 minutes, +1 hour, +24 hours and the next 09:30 ET open. From
+   * 2026-02-16 16:57 UTC. Source: SEC EDGAR. Build, Pro, Scale and
+   * Enterprise plans.
+   */
+  public readonly filings: Hip3FilingsResource;
+
   private http: HttpClient;
 
   constructor(http: HttpClient) {
@@ -397,6 +407,7 @@ export class Hip3Client {
     this.tradeIntent = new TradeIntentResource(http, basePath, coinTransform);
     this.breadthMa = new BreadthMaResource(http, basePath);
     this.positioning = new PositioningResource(http, basePath);
+    this.filings = new Hip3FilingsResource(http, basePath);
   }
 
   /**

@@ -13,7 +13,7 @@
 
 Put Hyperliquid and Lighter market data in a Node service, dashboard or agent backend: typed REST calls, live WebSocket streams, historical replay and signed webhooks from one package.
 
-0xArchive is granular market data infrastructure for two venues: Hyperliquid and Lighter. Hyperliquid includes core perps (`/v1/hyperliquid`), HIP-3 builder perps (`/v1/hyperliquid/hip3`), HIP-4 outcome markets (`/v1/hyperliquid/hip4`), and Hyperliquid Spot (`/v1/hyperliquid/spot`). Lighter has two deployments: mainnet (`/v1/lighter`) and Robinhood Chain (`/v1/rh-lighter`). In this SDK these map to `client.hyperliquid`, `client.hyperliquid.hip3`, `client.hyperliquid.hip4`, `client.spot`, `client.lighter`, and `client.rhLighter`. [Account positions](#account-positions) are available on `client.hyperliquid`, `client.hyperliquid.hip3`, `client.lighter`, and `client.rhLighter`. [Sports odds](#sports-odds), main game lines matched across venues, are on `client.sports`.
+0xArchive is granular market data infrastructure for two venues: Hyperliquid and Lighter. Hyperliquid includes core perps (`/v1/hyperliquid`), HIP-3 builder perps (`/v1/hyperliquid/hip3`), HIP-4 outcome markets (`/v1/hyperliquid/hip4`), and Hyperliquid Spot (`/v1/hyperliquid/spot`). Lighter has two deployments: mainnet (`/v1/lighter`) and Robinhood Chain (`/v1/rh-lighter`). In this SDK these map to `client.hyperliquid`, `client.hyperliquid.hip3`, `client.hyperliquid.hip4`, `client.spot`, `client.lighter`, and `client.rhLighter`. [Account positions](#account-positions) are available on `client.hyperliquid`, `client.hyperliquid.hip3`, `client.lighter`, and `client.rhLighter`. [Sports odds](#sports-odds), main game lines matched across venues, are on `client.sports`. [SEC EDGAR filings](#sec-edgar-filings), with each company's financial facts as known at any past time and what its HIP-3 perps did after each filing, are on `client.sec` and `client.hyperliquid.hip3.filings`.
 
 ## Highlights
 
@@ -112,6 +112,8 @@ Dates are the first served instant of each dataset, as `client.capabilities()` r
 **Build-and-above datasets** (Build, Pro, Scale and Enterprise plans): trade intent hourly intervals from 2025-05-25 15:00 on Hyperliquid and 2025-10-13 12:00 on HIP-3; USDC flows from 2025-09-27 09:33; breadth above the n-day moving average from 2025-03-27 (Hyperliquid, n = 5) and 2025-12-27 (HIP-3, n = 5); positioning for the current window only; the momentum factor (Hyperliquid core) from 2025-05-24 01:00. See [Build-and-above datasets](#build-and-above-datasets).
 
 **Sports odds** coverage begins per venue: `client.sports.venues.list()` returns each venue's first served instant (`availableFrom`). See [Sports Odds](#sports-odds).
+
+**SEC EDGAR** coverage (Build, Pro, Scale and Enterprise plans): filings from 1980-01-02 05:00, the earliest acceptance time in SEC's archive; financial facts reported in filings from 2009-04-15 (the values cover earlier periods too); filings of companies with a HIP-3 market, with each perp's reaction, from 2026-02-16 16:57, the first HIP-3 order book. See [SEC EDGAR Filings](#sec-edgar-filings).
 
 For the first served instant of every venue and datatype, and which WebSocket channels stream live and replay, call [`client.capabilities()`](#capabilities).
 
@@ -1293,7 +1295,7 @@ const hip3Twap = await client.hyperliquid.hip3.wallets.classify({ uses_twap: tru
 
 ### Build-and-above datasets
 
-Five datasets are included with the Build, Pro, Scale and Enterprise plans: trade intent, USDC flows, breadth above the n-day moving average, positioning, and the momentum factor. A Free key gets HTTP 403 with `errorCode` `forbidden`, thrown as `PlanRequiredError` (see [Error Handling](#error-handling)). `client.capabilities()` lists their rows with `plans`.
+Five datasets are included with the Build, Pro, Scale and Enterprise plans: trade intent, USDC flows, breadth above the n-day moving average, positioning, and the momentum factor. [SEC EDGAR filings and financial facts](#sec-edgar-filings) are on the same plans. A Free key gets HTTP 403 with `errorCode` `forbidden`, thrown as `PlanRequiredError` (see [Error Handling](#error-handling)). `client.capabilities()` lists their rows with `plans`.
 
 | Dataset | Hyperliquid core | HIP-3 | Coverage (UTC) |
 | --- | --- | --- | --- |
@@ -1571,6 +1573,55 @@ const end = Date.now();
 for await (const row of client.sports.odds.iterateHistory(game.eventId, { start: end - 6 * 3_600_000, end })) {
   console.log(row.observedAt ?? row.time, row.venue, row.marketType, row.side, row.line, row.prob, row.kind);
 }
+```
+
+### SEC EDGAR Filings
+
+`client.sec` serves SEC EDGAR data: SEC EDGAR filings from 1980, each with its acceptance time to the second; each company's reported XBRL financial values as known at any past time; and companies by CIK, ticker or name with their Hyperliquid markets. `client.hyperliquid.hip3.filings` serves the filings of companies with a HIP-3 market, each with what every one of the company's perps did after it. Source: SEC EDGAR. 0xArchive is not affiliated with the SEC, and the SEC does not endorse it.
+
+| Method | Route | Returns |
+| --- | --- | --- |
+| `sec.filings.list({ cik?, ticker?, market?, form?, items?, start?, end?, cursor?, limit? })` | `GET /v1/sec/filings` | One page of filings, newest first by acceptance time, one item per filing with all its filers |
+| `sec.filings.iterate({ cik?, ticker?, market?, form?, items?, start?, end?, limit? })` | `GET /v1/sec/filings` | Every filing of the window, following the cursor until `hasMore` is false |
+| `sec.filings.get(accession)` | `GET /v1/sec/filings/{accession}` | One filing with all its filers |
+| `sec.facts.history({ cik? or ticker?, concept, unit?, start?, end?, asOf? })` | `GET /v1/sec/facts` | One reported value per period of one XBRL concept, as known at `asOf` |
+| `sec.companies.list({ q?, limit? })` | `GET /v1/sec/companies` | Companies by CIK, ticker or part of the name, with their tickers, exchanges and Hyperliquid markets |
+| `hyperliquid.hip3.filings.list({ symbol?, form?, items?, start?, end?, cursor?, limit? })` | `GET /v1/hyperliquid/hip3/filings` | One page of filings of companies with a HIP-3 market, each market with its reaction |
+| `hyperliquid.hip3.filings.iterate({ symbol?, form?, items?, start?, end?, limit? })` | `GET /v1/hyperliquid/hip3/filings` | Every such filing of the window, following the cursor until `hasMore` is false |
+
+**Filings.** Pass one company as `cik`, `ticker` (resolved to its CIK through SEC's ticker list) or `market` (a Hyperliquid market such as `xyz:NVDA`, resolved through a curated company map, so `xyz:CL`, crude oil, is not Colgate). A market that is not a company (commodities, indexes, currencies, crypto, ETFs) is HTTP 404 `not_found`; `sec.companies.list()` lists the markets that are. `form` takes form types as SEC writes them (`'8-K'`, `['10-Q', '10-K']`) and `items` Form 8-K item codes (`'2.02'` for results); each takes up to 20 values, as a list or one comma-separated string. `acceptedAt` is when EDGAR accepted the filing (UTC, to the second). Filings accepted before 2002-04-29 carry SEC's placeholder acceptance time, midnight Eastern. For filings loaded from SEC's archive (everything accepted before 2026-12-18 22:30 UTC), `observedAt` equals `acceptedAt` and does not mark when 0xArchive held it; filings the nightly refresh adds carry the refresh time. For filings the live poll catches, usually within a minute of acceptance, it is when 0xArchive first held them. Each filing carries its 8-K items with SEC's titles, all its filers, and links to the primary document (`url`) and the index page (`indexUrl`) on sec.gov. Filings first seen live carry null `primaryDocument`, `sizeBytes` and XBRL flags until SEC's nightly archive fills them.
+
+**Windows and pages.** `start` and `end` bound the acceptance time; `end` defaults to now. With `cik`, `ticker` or `market` and no `start`, the company's filings come newest first and page back through its whole history: each page reads at most the plan's per-request range (1,460 days on paid plans) back from the cursor or `end`, never before 1980-01-02, and `nextCursor` continues to the archive's start. A page can hold fewer filings than `limit`, or none, while `hasMore` is true: page until `hasMore` is false, never stop on a short or empty page. `end` alone with a company pages back from `end`. Without a company the window defaults to the 30 days before `end`. An explicit `start` more than 1,460 days before `end` answers HTTP 400 `historical_range_exceeded`, and its message says how to page. Pages hold up to 200 filings (default 50). While `nextCursor` is set, pass it back as `cursor` with the same filters and window; `iterate()` fixes `end` before the first request, follows `nextCursor` through short and empty pages, and stops only when `hasMore` is false.
+
+**Financial facts, point in time.** `sec.facts.history()` takes `cik` or `ticker`, a `concept` (`'NetIncomeLoss'`, or with its taxonomy, `'us-gaap:Revenues'`) and optionally `unit` (`'USD'`, `'USD/shares'`, `'shares'`). It returns one value per period (taxonomy, unit, period start and end), ordered by period end; `start` and `end` bound the period end. With `asOf`, only values from filings accepted by then count, the latest per period: a later filing can restate or revise a value, and before it you get the first-reported value, after it the new one, so a backtest sees what was known. `firstValue`, `firstAccession` and `reports` show whether a period was reported again with a different value, and `meta.asOf` echoes the time used. More than 20,000 reports in one call is HTTP 400 `invalid_parameter`: pass `unit`, or narrow `start` and `end`.
+
+**HIP-3 reactions.** `hyperliquid.hip3.filings.list()` lists each filing's HIP-3 markets (only `symbol` when given). Each market's `reaction` is the order book's mid at acceptance (`at`) and at `5m`, `1h`, `24h` and `nextOpen` (the next regular US equity open, 09:30 ET), each with `movePct`, the move from the mid at acceptance in percent. A mid is the latest book at or before its point, no older than 15 minutes, else null (never 0); points that have not passed are null. `status` is `measuring` until every point has passed, then `final`, and `reaction` is null until the filing has been measured. Without `symbol` the window defaults to the 30 days before `end`; with it and no `start`, from the first HIP-3 order book (2026-02-16 16:57 UTC), paged the same way: page until `hasMore` is false, never stop on a short or empty page. A `start` before that sets `meta.coverageFrom` and `meta.notice`; earlier filings of these companies are on `sec.filings.list()`.
+
+**Plans and credits.** Build, Pro, Scale and Enterprise plans. A Free key gets HTTP 403 `forbidden`, thrown as `PlanRequiredError` with `requiredPlans`. Each call costs 1 credit. A malformed parameter is HTTP 400 `invalid_parameter` naming it in `param`; a filing that is not held, or a ticker no SEC company has, is HTTP 404 `not_found`. New filings can also arrive as `sec.filing` webhooks once `client.webhooks.eventTypes()` lists that event type (see [Webhooks](#webhooks)).
+
+```typescript
+// NVIDIA's results 8-Ks, newest first
+const { data: filings } = await client.sec.filings.list({ ticker: 'NVDA', form: '8-K', items: '2.02', limit: 5 });
+for (const f of filings) {
+  console.log(f.acceptedAt, f.form, f.items.map((i) => i.code).join(','), f.url);
+}
+
+// What xyz:NVDA did after each of them
+for await (const f of client.hyperliquid.hip3.filings.iterate({ symbol: 'xyz:NVDA', items: '2.02', start: '2026-02-16T16:57:00Z' })) {
+  const r = f.markets[0]?.reaction;
+  console.log(f.acceptedAt, r?.status, r?.at.mid, r?.['5m'].movePct, r?.['1h'].movePct, r?.nextOpen.movePct);
+}
+
+// NVIDIA's net income for the quarter ended 2016-05-01 was first reported as $196M (10-Q accepted 2016-05-25);
+// its Q3 10-Q (accepted 2016-11-22 21:29:33 UTC) reported the same quarter as $208M (a retrospective accounting change)
+const q1 = { ticker: 'NVDA', concept: 'NetIncomeLoss', unit: 'USD', start: '2016-05-01', end: '2016-05-01' };
+const before = await client.sec.facts.history({ ...q1, asOf: '2016-11-22T21:00:00Z' });
+const after = await client.sec.facts.history({ ...q1, asOf: '2016-11-23T00:00:00Z' });
+console.log(before.data[0]?.value, after.data[0]?.value, after.data[0]?.firstValue); // 196000000 208000000 196000000
+
+// A company and its Hyperliquid markets
+const [nvidia] = await client.sec.companies.list({ q: 'NVDA' });
+console.log(nvidia?.cik, nvidia?.markets.map((m) => m.symbol));
 ```
 
 ### Web3 Authentication
