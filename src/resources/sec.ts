@@ -212,8 +212,8 @@ export class SecFilingsResource {
    * (images, PDFs, spreadsheets, archives), raw XBRL and asset-level data are
    * listed with `textOmitted` saying why.
    *
-   * A filing whose text is not held yet (new filings are read within about a
-   * minute of acceptance) is an empty list with `meta.notice`; before the
+   * A filing whose text is not held yet (new filings are usually read within
+   * a minute of acceptance) is an empty list with `meta.notice`; before the
    * text starts, `meta.coverageFrom` says where. A filing that is not held is
    * HTTP 404 `not_found`. Unpaged. 1 credit per call.
    *

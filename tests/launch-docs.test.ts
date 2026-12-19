@@ -39,9 +39,11 @@ describe('1.23.0 release surface', () => {
       expect(sec).toContain(text);
     }
     const coverage = section(readme, '**SEC EDGAR** coverage', '## Free Plan');
-    for (const text of ['1992-07-28 04:00', '1995-09-15', '1996-04-01 to 1996-09-30']) {
+    for (const text of ['1992-07-28 04:00', '1995-09-15', '1996-04-01 to 1996-09-30', 'coverage grows daily until complete']) {
       expect(coverage).toContain(text);
     }
+    expect(sec).toContain("Filing text is being loaded from SEC's daily feed archive (1995-09-15 onward); coverage grows daily until complete.");
+    expect(sec.toLowerCase()).not.toContain("every filing in sec's daily feed archive");
     const notes = section(changelog, '## 1.23.0', '## 1.22.0');
     for (const text of ['`sec.filings.documents(accession)`', '`sec.filings.documentText(', '`sec_documents`', '`SEC_DOCUMENT_MAX_LIMIT`']) {
       expect(notes).toContain(text);

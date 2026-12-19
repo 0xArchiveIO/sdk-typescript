@@ -18,7 +18,9 @@ Enterprise plans; 1 credit per call.
   sequence, with its type, file name, description, whether its text is held
   (`textAvailable`, `textOmitted`: `attachment`, `xbrl`, `data` or `empty`),
   its length in characters and SEC's own copy (`url`). A filing whose text is
-  not held yet is an empty list with `meta.notice`.
+  not held yet is an empty list with `meta.notice`. Filing text is being
+  loaded from SEC's daily feed archive (1995-09-15 onward); coverage grows
+  daily until complete.
 - `sec.filings.document(accession, seq, { format, limit, cursor })`: one page
   of a document's text (`format: 'text'`, the default) or of the document as
   filed (`format: 'original'`), up to 1,000,000 characters a call, with
