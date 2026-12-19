@@ -7,7 +7,7 @@ semantic versioning.
 
 ## Unreleased
 
-## 1.22.0
+## 1.22.0 (2026-12-19)
 
 SEC EDGAR data: SEC EDGAR filings from 1980, each with its acceptance time
 to the second, each company's financial facts as known at any past time, and
