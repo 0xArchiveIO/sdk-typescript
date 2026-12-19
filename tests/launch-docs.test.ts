@@ -11,13 +11,55 @@ const section = (text: string, start: string, end: string): string => {
   return text.slice(from, to);
 };
 
+describe('1.23.0 release surface', () => {
+  const readme = readRepoFile('README.md');
+  const changelog = readRepoFile('CHANGELOG.md');
+  const pkg = JSON.parse(readRepoFile('package.json')) as { version: string };
+
+  it('carries one aligned version', () => {
+    expect(pkg.version).toBe('1.23.0');
+    expect(changelog.indexOf('## 1.23.0')).toBeGreaterThanOrEqual(0);
+    expect(changelog.indexOf('## 1.23.0')).toBeLessThan(changelog.indexOf('## 1.22.0'));
+  });
+
+  it('documents the filing text: the three methods, the floor, the paging and what is not held', () => {
+    const sec = section(readme, '### SEC EDGAR Filings', '### Web3 Authentication');
+    for (const text of [
+      '`sec.filings.documents(accession)`',
+      '`sec.filings.document(accession, seq, { format?, limit?, cursor? })`',
+      '`sec.filings.documentText(accession, seq, { format?, limit? })`',
+      'GET /v1/sec/filings/{accession}/documents/{seq}',
+      '`textAvailable`',
+      '`textOmitted`',
+      "`format: 'original'`",
+      '1,000 to 1,000,000',
+      '`meta.notice`',
+      '`not_found`',
+    ]) {
+      expect(sec).toContain(text);
+    }
+    const coverage = section(readme, '**SEC EDGAR** coverage', '## Free Plan');
+    for (const text of ['1992-07-28 04:00', '1995-09-15', '1996-04-01 to 1996-09-30', 'coverage grows daily until complete']) {
+      expect(coverage).toContain(text);
+    }
+    expect(sec).toContain("Filing text is being loaded from SEC's daily feed archive (1995-09-15 onward); coverage grows daily until complete.");
+    expect(sec.toLowerCase()).not.toContain("every filing in sec's daily feed archive");
+    const notes = section(changelog, '## 1.23.0', '## 1.22.0');
+    for (const text of ['`sec.filings.documents(accession)`', '`sec.filings.documentText(', '`sec_documents`', '`SEC_DOCUMENT_MAX_LIMIT`']) {
+      expect(notes).toContain(text);
+    }
+    for (const text of [sec, notes]) {
+      expect(text).not.toContain('\u2014');
+    }
+  });
+});
+
 describe('1.22.0 release surface', () => {
   const readme = readRepoFile('README.md');
   const changelog = readRepoFile('CHANGELOG.md');
   const pkg = JSON.parse(readRepoFile('package.json')) as { version: string; description: string; keywords: string[] };
 
-  it('carries one aligned version', () => {
-    expect(pkg.version).toBe('1.22.0');
+  it('keeps its changelog entry in order', () => {
     expect(changelog.indexOf('## 1.22.0')).toBeGreaterThanOrEqual(0);
     expect(changelog.indexOf('## 1.22.0')).toBeLessThan(changelog.indexOf('## 1.21.0'));
   });

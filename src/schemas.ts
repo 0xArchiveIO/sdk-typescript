@@ -1702,12 +1702,48 @@ export const SecCompanySchema = z.object({
 
 export const SecCompanyArrayResponseSchema = ApiResponseSchema(z.array(SecCompanySchema));
 
+export const SecDocumentSchema = z.object({
+  accession: z.string(),
+  seq: z.number().int(),
+  type: z.string(),
+  filename: z.string().nullable(),
+  description: z.string().nullable(),
+  markup: z.string().nullable(),
+  size: z.number(),
+  textAvailable: z.boolean(),
+  textLength: z.number().int(),
+  originalLength: z.number().int(),
+  textTruncated: z.boolean(),
+  textOmitted: z.string().nullable(),
+  url: z.string(),
+});
+
+export const SecDocumentArrayResponseSchema = ApiResponseSchema(z.array(SecDocumentSchema));
+
+export const SecDocumentTextSchema = z.object({
+  accession: z.string(),
+  seq: z.number().int(),
+  type: z.string(),
+  filename: z.string().nullable(),
+  description: z.string().nullable(),
+  markup: z.string(),
+  format: z.string(),
+  text: z.string(),
+  offset: z.number().int(),
+  length: z.number().int(),
+  textLength: z.number().int(),
+  textTruncated: z.boolean(),
+  url: z.string(),
+});
+
+export const SecDocumentTextResponseSchema = ApiResponseSchema(SecDocumentTextSchema);
+
 // =============================================================================
 // Capabilities Schemas
 // =============================================================================
 
 export const CapabilitySchema = z.object({
-  // `all`: a row that belongs to no single venue (sports odds, SEC filings and facts).
+  // `all`: a row that belongs to no single venue (sports odds, SEC filings, facts and documents).
   venue: z.union([VenueSchema, z.literal('all')]),
   datatype: z.string(),
   restRoutes: z.array(z.string()),
@@ -1778,3 +1814,5 @@ export type ValidatedSecFiling = z.infer<typeof SecFilingSchema>;
 export type ValidatedHip3Filing = z.infer<typeof Hip3FilingSchema>;
 export type ValidatedSecFact = z.infer<typeof SecFactSchema>;
 export type ValidatedSecCompany = z.infer<typeof SecCompanySchema>;
+export type ValidatedSecDocument = z.infer<typeof SecDocumentSchema>;
+export type ValidatedSecDocumentText = z.infer<typeof SecDocumentTextSchema>;

@@ -7,6 +7,32 @@ semantic versioning.
 
 ## Unreleased
 
+## 1.23.0 (2026-12-19)
+
+The text of SEC EDGAR filings: every document of a filing, and its text with
+the markup taken out or as filed. Source: SEC EDGAR. Build, Pro, Scale and
+Enterprise plans; 1 credit per call.
+
+### Added
+- `sec.filings.documents(accession)`: every document of a filing by
+  sequence, with its type, file name, description, whether its text is held
+  (`textAvailable`, `textOmitted`: `attachment`, `xbrl`, `data` or `empty`),
+  its length in characters and SEC's own copy (`url`). A filing whose text is
+  not held yet is an empty list with `meta.notice`. Filing text is being
+  loaded from SEC's daily feed archive (1995-09-15 onward); coverage grows
+  daily until complete.
+- `sec.filings.document(accession, seq, { format, limit, cursor })`: one page
+  of a document's text (`format: 'text'`, the default) or of the document as
+  filed (`format: 'original'`), up to 1,000,000 characters a call, with
+  `offset`, `length`, `textLength`, `nextCursor` and `hasMore`.
+- `sec.filings.documentText(accession, seq, { format, limit })`: the whole
+  text as one string, following the cursor.
+- The `SecDocument*` types and their `Validated*` forms, the
+  `SecDocument*Schema` Zod schemas, and the constants
+  `SEC_DOCUMENT_FORMATS`, `SEC_DOCUMENT_MIN_LIMIT` and
+  `SEC_DOCUMENT_MAX_LIMIT`.
+- `CapabilityDatatype` names `sec_documents`.
+
 ## 1.22.0 (2026-12-19)
 
 SEC EDGAR data: SEC EDGAR filings from 1980, each with its acceptance time

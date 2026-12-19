@@ -3605,9 +3605,103 @@ export interface SecCompany {
   markets: SecCompanyMarket[];
 }
 
+/** How a document is written, when its text is held. */
+export type SecDocumentMarkup = 'html' | 'xml' | 'text';
+
 /**
- * An SEC response with its `meta`: on paged routes `nextCursor` and
- * `hasMore`; on facts `asOf`; on HIP-3 filings with `symbol`, `symbol` and
+ * Why a document's text is not held: `attachment` (an image, PDF,
+ * spreadsheet or archive), `xbrl` (raw XBRL; the values are in
+ * `client.sec.facts`), `data` (asset-level data or a script) or `empty`.
+ */
+export type SecDocumentTextOmitted = 'attachment' | 'xbrl' | 'data' | 'empty';
+
+/**
+ * `text`: the document with its markup taken out (the default). `original`:
+ * the document as filed (its HTML, XML or plain text).
+ */
+export type SecDocumentFormat = 'text' | 'original';
+
+/** One document of a filing, as `client.sec.filings.documents()` lists it. */
+export interface SecDocument {
+  /** Accession number of the filing. */
+  accession: string;
+  /** Sequence number in the filing (1 is the filing itself). */
+  seq: number;
+  /** Document type as filed (`10-K`, `EX-99.1`, `GRAPHIC`). */
+  type: string;
+  /** File name, null for an old filing that names none. */
+  filename: string | null;
+  /** Description as filed. */
+  description: string | null;
+  /** How the document is written, when its text is held; null otherwise. */
+  markup: SecDocumentMarkup | (string & {}) | null;
+  /** Bytes of the document as filed (an attachment's encoded size). */
+  size: number;
+  /** Whether its text is held. */
+  textAvailable: boolean;
+  /** Characters of text (0 when not held). */
+  textLength: number;
+  /** Characters of the document as filed (0 when not held). */
+  originalLength: number;
+  /** The document was longer than 64 MB as filed and its text stops there. */
+  textTruncated: boolean;
+  /** Why the text is not held, or null when it is. */
+  textOmitted: SecDocumentTextOmitted | (string & {}) | null;
+  /** SEC's copy of the document (the full submission for an old filing that names no file). */
+  url: string;
+}
+
+/** One page of a document's text (`client.sec.filings.document()`). */
+export interface SecDocumentText {
+  /** Accession number of the filing. */
+  accession: string;
+  /** Sequence number in the filing. */
+  seq: number;
+  /** Document type as filed. */
+  type: string;
+  /** File name, null for an old filing that names none. */
+  filename: string | null;
+  /** Description as filed. */
+  description: string | null;
+  /** How the document is written. */
+  markup: SecDocumentMarkup | (string & {});
+  /** The format served: `text` or `original`. */
+  format: SecDocumentFormat | (string & {});
+  /** This page: of the text, or of the document as filed with `format: 'original'`. */
+  text: string;
+  /** Characters before this page. */
+  offset: number;
+  /** Characters in this page. */
+  length: number;
+  /** Characters in the whole text, or the whole document as filed with `format: 'original'`. */
+  textLength: number;
+  /** The document was longer than 64 MB as filed and its text stops there. */
+  textTruncated: boolean;
+  /** SEC's copy of the document. */
+  url: string;
+}
+
+/**
+ * Parameters for one page of a document's text
+ * (`client.sec.filings.document()`). To read on, pass the previous page's
+ * `nextCursor` as `cursor` with the same `format` and `limit`.
+ */
+export interface SecDocumentParams {
+  /** `text` (the markup taken out, the default) or `original` (the document as filed). */
+  format?: SecDocumentFormat;
+  /** Characters per page, 1,000 to 1,000,000 (default 1,000,000). */
+  limit?: number;
+  /** The previous page's `nextCursor`, passed back unchanged. */
+  cursor?: string;
+}
+
+/** Parameters for `client.sec.filings.documentText()`, which reads every page. */
+export type SecDocumentTextParams = Omit<SecDocumentParams, 'cursor'>;
+
+/**
+ * An SEC response with its `meta`: on paged routes (and a document's text)
+ * `nextCursor` and `hasMore`; on facts `asOf`; on a filing whose text is not
+ * held, `notice` (and `coverageFrom` before the text starts); on HIP-3 filings with `symbol`, `symbol` and
  * `venue`, and `coverageFrom` and `notice` when `start` is before the first
  * HIP-3 order book.
  */
@@ -3664,13 +3758,14 @@ export type CapabilityDatatype =
   | 'sports_odds'
   | 'sec_filings'
   | 'sec_facts'
+  | 'sec_documents'
   | (string & {});
 
 /**
  * The `venue` of a capabilities row: one of the market venues
  * ({@link Venue}), or `all` for the rows that belong to no single venue
  * (the sports odds rows, `sports_events` and `sports_odds`, and the SEC
- * rows, `sec_filings` and `sec_facts`).
+ * rows, `sec_filings`, `sec_facts` and `sec_documents`).
  */
 export type CapabilityVenue = Venue | 'all';
 

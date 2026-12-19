@@ -190,6 +190,9 @@ export {
   SEC_FILINGS_MAX_LIMIT,
   SEC_COMPANIES_MAX_LIMIT,
   SEC_FILTER_MAX_VALUES,
+  SEC_DOCUMENT_FORMATS,
+  SEC_DOCUMENT_MIN_LIMIT,
+  SEC_DOCUMENT_MAX_LIMIT,
 } from './resources';
 
 // Webhooks: management resource and signature verification for your receiver
@@ -383,6 +386,10 @@ export {
   SecCompanyMarketSchema,
   SecCompanySchema,
   SecCompanyArrayResponseSchema,
+  SecDocumentSchema,
+  SecDocumentArrayResponseSchema,
+  SecDocumentTextSchema,
+  SecDocumentTextResponseSchema,
   // HIP-3 oracle schemas
   Hip3OracleDiscoveryBoundsSchema,
   Hip3OracleExternalPriceSchema,
@@ -493,6 +500,8 @@ export {
   type ValidatedHip3Filing,
   type ValidatedSecFact,
   type ValidatedSecCompany,
+  type ValidatedSecDocument,
+  type ValidatedSecDocumentText,
 } from './schemas';
 
 // Types
@@ -720,6 +729,13 @@ export type {
   SecFact,
   SecCompanyMarket,
   SecCompany,
+  SecDocumentMarkup,
+  SecDocumentTextOmitted,
+  SecDocumentFormat,
+  SecDocument,
+  SecDocumentText,
+  SecDocumentParams,
+  SecDocumentTextParams,
   SecResponse,
   // HIP-3 oracle
   Hip3OracleDiscoveryBounds,
