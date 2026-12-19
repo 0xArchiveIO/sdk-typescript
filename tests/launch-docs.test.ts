@@ -79,6 +79,13 @@ describe('1.21.0 release surface', () => {
     }
     expect(sports).not.toMatch(/20\d\d-\d\d-\d\d/);
     expect(readme).toContain('`client.sports.venues.list()` returns each venue\'s first served instant');
+    expect(sports).toContain(
+      "Prices come from each venue's public market data. 0xArchive is not affiliated with or endorsed by Kalshi, Polymarket, Polymarket US or Hyperliquid; their names and marks belong to their owners. Odds are recorded market data, not betting or investment advice.",
+    );
+    expect(sports).toContain('Kalshi and Polymarket US are polled, about every minute near game time and otherwise every 10 minutes');
+    for (const text of [sports, notes]) {
+      expect(text).not.toMatch(/every price change|every change of every|tick-level/i);
+    }
   });
 });
 

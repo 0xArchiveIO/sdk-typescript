@@ -262,11 +262,14 @@ export class SportsOddsResource {
   }
 
   /**
-   * Get one page of every change of every outcome's price, status or line
-   * over a window, across venues, in time order (then venue, market,
+   * Get one page of every recorded change of an outcome's price, status or
+   * line over a window, across venues, in time order (then venue, market,
    * outcome). Each row is the outcome's full state after the change
    * (`kind` is `new`, `change` or `removed`). Coverage gaps that overlap the
-   * window are named in `meta.notice`.
+   * window are named in `meta.notice`. HIP-4 and Polymarket prices are
+   * recorded on every venue update; Kalshi and Polymarket US are polled,
+   * about every minute near game time and otherwise every 10 minutes, so
+   * their history holds the prices seen at each poll.
    *
    * `end` defaults to now and `start` to 24 hours before `end`. While
    * `nextCursor` is set, pass it back as `cursor` with the same filters, and
@@ -347,6 +350,11 @@ export class SportsOddsResource {
  * venue's own number with the implied probability, decimal and American
  * odds, and the fee-inclusive price with its basis.
  *
+ * HIP-4 and Polymarket prices are recorded on every venue update; Kalshi
+ * and Polymarket US are polled, about every minute near game time and
+ * otherwise every 10 minutes, so their history holds the prices seen at
+ * each poll.
+ *
  * Every plan, Free included, can call every sports route; Free is limited by
  * its monthly credits and 30 days of history. Each venue's coverage starts at
  * its `availableFrom` in `venues.list()`.
@@ -377,7 +385,7 @@ export class SportsResource {
   public readonly coverage: SportsCoverageResource;
   /** Canonical events (games), and one event with its current main lines. */
   public readonly events: SportsEventsResource;
-  /** Each venue's prices for an event now or at an instant, and every change over a window. */
+  /** Each venue's prices for an event now or at an instant, and every recorded change over a window. */
   public readonly odds: SportsOddsResource;
 
   constructor(http: HttpClient, basePath: string = '/v1/sports') {

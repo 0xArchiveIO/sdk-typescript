@@ -1521,6 +1521,10 @@ const liveHip4 = symbols.filter((s) => s.exchange === 'hip4' && s.isSettled === 
 
 `client.sports` serves main game lines (moneyline, spread and total) across the leagues in `client.sports.leagues.list()`, from HIP-4, Kalshi, Polymarket and Polymarket US (`client.sports.venues.list()` lists the venues served), matched to one canonical event per game. Each price is the venue's own number (`priceNative` in `priceFormat`) with its implied probability (`prob`), decimal and American odds, the best bid where the venue quotes one (`bidProb`), and the fee-inclusive price with its basis (`feeAdjusted`), computed when you read from the fee schedule in force at the price's time. `time` is the venue's (or the chain's) time of a price, null when the venue sends none; `observedAt` is when it was received. HIP-4 prices also carry the block (`bn`, `blockTime`).
 
+HIP-4 and Polymarket prices are recorded on every venue update; Kalshi and Polymarket US are polled, about every minute near game time and otherwise every 10 minutes, so their history holds the prices seen at each poll.
+
+Prices come from each venue's public market data. 0xArchive is not affiliated with or endorsed by Kalshi, Polymarket, Polymarket US or Hyperliquid; their names and marks belong to their owners. Odds are recorded market data, not betting or investment advice.
+
 | Method | Route | Returns |
 | --- | --- | --- |
 | `sports.leagues.list()` | `GET /v1/sports/leagues` | Leagues at least one venue lists, with those venues |
@@ -1531,8 +1535,8 @@ const liveHip4 = symbols.filter((s) => s.exchange === 'hip4' && s.isSettled === 
 | `sports.events.get(eventId)` | `GET /v1/sports/events/{event_id}` | One event, its venue listings, and the current main line of every market on every venue |
 | `sports.odds.current(eventId, { market?, venues?, lines?, outcomes? })` | `GET /v1/sports/odds/{event_id}` | Each venue's prices now |
 | `sports.odds.get(eventId, { timestamp?, market?, venues?, lines?, outcomes? })` | `GET /v1/sports/odds/{event_id}` | Each venue's prices at an instant |
-| `sports.odds.history(eventId, { market?, venues?, outcomes?, start?, end?, cursor?, limit? })` | `GET /v1/sports/odds/{event_id}/history` | One page of every price change over a window |
-| `sports.odds.iterateHistory(eventId, { market?, venues?, outcomes?, start?, end?, limit? })` | `GET /v1/sports/odds/{event_id}/history` | Every price change of the window, following the cursor |
+| `sports.odds.history(eventId, { market?, venues?, outcomes?, start?, end?, cursor?, limit? })` | `GET /v1/sports/odds/{event_id}/history` | One page of every recorded price change over a window |
+| `sports.odds.iterateHistory(eventId, { market?, venues?, outcomes?, start?, end?, limit? })` | `GET /v1/sports/odds/{event_id}/history` | Every recorded price change of the window, following the cursor |
 
 `market` is `moneyline` (the 2-way or 3-way game winner), `spread` or `total`. `venue` on `events.list()` takes one venue slug. `venues` is one venue slug from `sports.venues.list()` or a list of them, sent as one comma-separated value; leave it out for every venue. By default each market's main line is returned: on a contract ladder, the rung whose home (spread) or over (total) probability is nearest 0.5. `lines: 'all'` returns every line, each with `main` set. Spread lines are keyed by the home team's handicap. `outcomes: 'all'` adds the outcomes that are not on a canonical line (the NO side of a moneyline, of a 3-way market, or at a line that can push): in `otherOutcomes` on the odds methods and as rows on history.
 
@@ -1562,7 +1566,7 @@ for (const venue of odds.venues) {
 }
 console.log(meta.asOf, meta.notice);
 
-// Every price change over the last 6 hours, every page
+// Every recorded price change over the last 6 hours, every page
 const end = Date.now();
 for await (const row of client.sports.odds.iterateHistory(game.eventId, { start: end - 6 * 3_600_000, end })) {
   console.log(row.observedAt ?? row.time, row.venue, row.marketType, row.side, row.line, row.prob, row.kind);

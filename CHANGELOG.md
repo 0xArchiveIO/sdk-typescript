@@ -30,8 +30,11 @@ Sports odds are available through the API, so the sports surface removed in
     `sports.odds.get(eventId, { timestamp, ... })`: each venue's prices now
     or at an instant.
   - `sports.odds.history(eventId, { market, venues, outcomes, start, end, cursor, limit })`
-    returns one page of every price change over a window, and
-    `sports.odds.iterateHistory()` follows every page.
+    returns one page of every recorded price change over a window, and
+    `sports.odds.iterateHistory()` follows every page. HIP-4 and Polymarket
+    prices are recorded on every venue update; Kalshi and Polymarket US are
+    polled, about every minute near game time and otherwise every 10
+    minutes, so their history holds the prices seen at each poll.
 - The sports exports: the `Sports*` types and their `Validated*` forms, the
   `Sports*Schema` Zod schemas, the `Sports*Resource` classes, the
   `SportsResponse` type, the constants `SPORTS_MARKETS`,
