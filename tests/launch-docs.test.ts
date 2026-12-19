@@ -98,7 +98,7 @@ describe('1.22.0 release surface', () => {
       'the SEC does not endorse it',
       "Most filings accepted before 2002-04-29 carry SEC's placeholder acceptance time, midnight Eastern.",
       'not investment advice',
-      'everything accepted before 2026-12-18 22:30 UTC',
+      "null for filings loaded from SEC's archive, where that time was not recorded",
       'a retrospective accounting change',
       'page until `hasMore` is false, never stop on a short or empty page',
       '`historical_range_exceeded`',

@@ -103,7 +103,7 @@ const ACCEPTED = '2026-11-17T21:20:51.000Z';
 const ACCEPTED_MS = 1_794_950_451_000;
 const FOLDER = 'https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088';
 
-/** NVIDIA's Q3 FY2027 results 8-K, as loaded from SEC's archive (observed_at equals accepted_at). */
+/** NVIDIA's Q3 FY2027 results 8-K, as loaded from SEC's archive (observed_at null: that time was not recorded). */
 const EARNINGS_8K = {
   accession: ACCESSION,
   form: '8-K',
@@ -115,8 +115,8 @@ const EARNINGS_8K = {
   accepted_at_ms: ACCEPTED_MS,
   filed_date: '2026-11-17',
   period_of_report: '2026-11-17',
-  observed_at: ACCEPTED,
-  observed_at_ms: ACCEPTED_MS,
+  observed_at: null,
+  observed_at_ms: null,
   companies: [{ cik: 1045810, name: 'NVIDIA CORP' }],
   primary_document: 'nvda-20261117.htm',
   size_bytes: 1062246,
@@ -162,8 +162,8 @@ const Q3_FY17_10Q = {
   accepted_at_ms: 1_479_850_173_000,
   filed_date: '2016-11-22',
   period_of_report: '2016-10-30',
-  observed_at: '2016-11-22T21:29:33.000Z',
-  observed_at_ms: 1_479_850_173_000,
+  observed_at: null,
+  observed_at_ms: null,
   companies: [{ cik: 1045810, name: 'NVIDIA CORP' }],
   primary_document: 'nvda2017q310q.htm',
   size_bytes: 8076804,
@@ -303,7 +303,8 @@ describe('sec.filings', () => {
     const f = page.data[0]!;
     expect(f.acceptedAt).toBe(ACCEPTED);
     expect(f.acceptedAtMs).toBe(ACCEPTED_MS);
-    expect(f.observedAt).toBe(ACCEPTED);
+    expect(f.observedAt).toBeNull();
+    expect(f.observedAtMs).toBeNull();
     expect(f.items.map((i) => i.code)).toEqual(['2.02', '9.01']);
     expect(f.companies).toEqual([{ cik: 1045810, name: 'NVIDIA CORP' }]);
     expect(f.primaryDocument).toBe('nvda-20261117.htm');
@@ -429,6 +430,22 @@ describe('sec.filings', () => {
     expect(urlAt(fetchMock).search).toBe('');
     expect(f.form).toBe('8-K');
     expect(f.items[0]).toEqual({ code: '2.02', title: 'Results of Operations and Financial Condition' });
+  });
+
+  it('a filing loaded from SEC\'s archive parses with observedAt null, with validation on', async () => {
+    stubFetch(
+      ok([EARNINGS_8K, Q3_FY17_10Q], { has_more: false }),
+      ok(EARNINGS_8K),
+      ok([{ ...EARNINGS_8K, markets: [{ symbol: 'xyz:NVDA', cik: 1045810, reaction: null }] }], { has_more: false }),
+    );
+    const page = await client(true).sec.filings.list({ ticker: 'NVDA' });
+    const one = await client(true).sec.filings.get(ACCESSION);
+    const hip3 = await client(true).hyperliquid.hip3.filings.list({ symbol: 'xyz:NVDA' });
+    for (const f of [...page.data, one, ...hip3.data]) {
+      expect(f.observedAt).toBeNull();
+      expect(f.observedAtMs).toBeNull();
+      expect(f.acceptedAt).not.toBeNull();
+    }
   });
 
   it('get() refuses what is not an accession number, and a filing not held is not_found', async () => {

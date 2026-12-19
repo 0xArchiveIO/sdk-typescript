@@ -48,7 +48,9 @@ Scale and Enterprise plans; 1 credit per call.
     returns one page of filings, newest first by acceptance time, one item per
     filing with all its filers, its 8-K items with SEC's titles, `acceptedAt`
     (UTC, to the second; most filings accepted before 2002-04-29 carry
-    SEC's placeholder, midnight Eastern), `observedAt` and the sec.gov links;
+    SEC's placeholder, midnight Eastern), `observedAt` (when 0xArchive first
+    held the filing; null for filings loaded from SEC's archive, where that
+    time was not recorded) and the sec.gov links;
     `sec.filings.iterate()` follows every page with `end` fixed once, and
     `sec.filings.get(accession)` returns one filing.
   - `sec.facts.history({ cik | ticker, concept, unit, start, end, asOf })`
