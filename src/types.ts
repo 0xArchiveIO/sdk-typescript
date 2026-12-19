@@ -3425,13 +3425,12 @@ export interface SecFilingCompany {
 
 /**
  * One SEC EDGAR filing with all its filers. `acceptedAt` is when EDGAR
- * accepted it (UTC, to the second); filings accepted before 2002-04-29 carry
- * SEC's placeholder acceptance time, midnight Eastern. For filings loaded
- * from SEC's archive (everything accepted before 2026-12-18 22:30 UTC),
- * `observedAt` equals `acceptedAt` and does not mark when 0xArchive held it;
- * filings the nightly refresh adds carry the refresh time. For filings the
- * live poll catches, usually within a minute of acceptance, it is when
- * 0xArchive first held them. Unknown times are null, never 0.
+ * accepted it (UTC, to the second); most filings accepted before 2002-04-29
+ * carry SEC's placeholder acceptance time, midnight Eastern. `observedAt` is
+ * when 0xArchive first held the filing; null for filings loaded from SEC's
+ * archive, where that time was not recorded. Filings the live poll catches,
+ * usually within a minute of acceptance, and filings the nightly refresh adds
+ * carry the time they were first held. Unknown times are null, never 0.
  */
 export interface SecFiling {
   /** Accession number, for example `0001045810-26-000088`. */
@@ -3449,12 +3448,11 @@ export interface SecFiling {
   /** Period of report (`YYYY-MM-DD`), where the filing has one. */
   periodOfReport: string | null;
   /**
-   * When 0xArchive first held the filing (RFC 3339 UTC) for filings the live
-   * poll catches; equal to `acceptedAt` for filings loaded from SEC's archive,
-   * and the refresh time for filings the nightly refresh adds.
+   * When 0xArchive first held the filing (RFC 3339 UTC); null for filings
+   * loaded from SEC's archive, where that time was not recorded.
    */
   observedAt: string | null;
-  /** `observedAt` in Unix ms. */
+  /** `observedAt` in Unix ms; null where `observedAt` is. */
   observedAtMs: number | null;
   /** All its filers, by CIK. */
   companies: SecFilingCompany[];

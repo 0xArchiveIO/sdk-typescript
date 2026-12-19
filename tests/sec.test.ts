@@ -103,7 +103,7 @@ const ACCEPTED = '2026-11-17T21:20:51.000Z';
 const ACCEPTED_MS = 1_794_950_451_000;
 const FOLDER = 'https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088';
 
-/** NVIDIA's Q3 FY2027 results 8-K, as loaded from SEC's archive (observed_at equals accepted_at). */
+/** NVIDIA's Q3 FY2027 results 8-K, as loaded from SEC's archive (observed_at null: that time was not recorded). */
 const EARNINGS_8K = {
   accession: ACCESSION,
   form: '8-K',
@@ -115,8 +115,8 @@ const EARNINGS_8K = {
   accepted_at_ms: ACCEPTED_MS,
   filed_date: '2026-11-17',
   period_of_report: '2026-11-17',
-  observed_at: ACCEPTED,
-  observed_at_ms: ACCEPTED_MS,
+  observed_at: null,
+  observed_at_ms: null,
   companies: [{ cik: 1045810, name: 'NVIDIA CORP' }],
   primary_document: 'nvda-20261117.htm',
   size_bytes: 1062246,
@@ -162,8 +162,8 @@ const Q3_FY17_10Q = {
   accepted_at_ms: 1_479_850_173_000,
   filed_date: '2016-11-22',
   period_of_report: '2016-10-30',
-  observed_at: '2016-11-22T21:29:33.000Z',
-  observed_at_ms: 1_479_850_173_000,
+  observed_at: null,
+  observed_at_ms: null,
   companies: [{ cik: 1045810, name: 'NVIDIA CORP' }],
   primary_document: 'nvda2017q310q.htm',
   size_bytes: 8076804,
@@ -303,7 +303,8 @@ describe('sec.filings', () => {
     const f = page.data[0]!;
     expect(f.acceptedAt).toBe(ACCEPTED);
     expect(f.acceptedAtMs).toBe(ACCEPTED_MS);
-    expect(f.observedAt).toBe(ACCEPTED);
+    expect(f.observedAt).toBeNull();
+    expect(f.observedAtMs).toBeNull();
     expect(f.items.map((i) => i.code)).toEqual(['2.02', '9.01']);
     expect(f.companies).toEqual([{ cik: 1045810, name: 'NVIDIA CORP' }]);
     expect(f.primaryDocument).toBe('nvda-20261117.htm');
@@ -390,6 +391,22 @@ describe('sec.filings', () => {
     expect(queryAt(fetchMock, 3).cursor).toBe('1542758400000_0000000000-00-000000');
   });
 
+  it('iterate() reads a run of empty pages and stops only on the empty last page with hasMore false', async () => {
+    // The shape of NVIDIA's 10-K walk (ticker NVDA, form 10-K, limit 200): twelve windows,
+    // the last five empty, and only the twelfth with has_more false.
+    const sizes = [4, 4, 4, 4, 4, 4, 1, 0, 0, 0, 0, 0];
+    const cursors = sizes.slice(1).map((_, i) => `${1671565959963 - i * 126144000001}_9999999999-99-999999`);
+    const fetchMock = stubFetch(
+      ...sizes.map((n, i) =>
+        ok(Array.from({ length: n }, () => EARNINGS_8K), i < cursors.length ? { has_more: true, next_cursor: cursors[i] } : { has_more: false }),
+      ),
+    );
+    const rows = await collect(client().sec.filings.iterate({ ticker: 'NVDA', form: '10-K', limit: 200 }));
+    expect(rows).toHaveLength(25);
+    expect(fetchMock).toHaveBeenCalledTimes(12);
+    expect(sizes.map((_, i) => queryAt(fetchMock, i).cursor)).toEqual([undefined, ...cursors]);
+  });
+
   it('an explicit start beyond the plan\'s per-request range comes back as historical_range_exceeded', async () => {
     stubFetch(
       fail(400, 'historical_range_exceeded', 'Maximum range is 1460 days per request. Requested range is 17152 days. Ask for at most 1460 days at a time and page each window with meta.next_cursor, or pass cik, ticker or market without start: the filings come newest first and meta.next_cursor pages back through the whole history.', { param: 'start' }),
@@ -413,6 +430,22 @@ describe('sec.filings', () => {
     expect(urlAt(fetchMock).search).toBe('');
     expect(f.form).toBe('8-K');
     expect(f.items[0]).toEqual({ code: '2.02', title: 'Results of Operations and Financial Condition' });
+  });
+
+  it('a filing loaded from SEC\'s archive parses with observedAt null, with validation on', async () => {
+    stubFetch(
+      ok([EARNINGS_8K, Q3_FY17_10Q], { has_more: false }),
+      ok(EARNINGS_8K),
+      ok([{ ...EARNINGS_8K, markets: [{ symbol: 'xyz:NVDA', cik: 1045810, reaction: null }] }], { has_more: false }),
+    );
+    const page = await client(true).sec.filings.list({ ticker: 'NVDA' });
+    const one = await client(true).sec.filings.get(ACCESSION);
+    const hip3 = await client(true).hyperliquid.hip3.filings.list({ symbol: 'xyz:NVDA' });
+    for (const f of [...page.data, one, ...hip3.data]) {
+      expect(f.observedAt).toBeNull();
+      expect(f.observedAtMs).toBeNull();
+      expect(f.acceptedAt).not.toBeNull();
+    }
   });
 
   it('get() refuses what is not an accession number, and a filing not held is not_found', async () => {
@@ -504,11 +537,11 @@ describe('sec.filings documents', () => {
 
   it('documents() of a filing whose text is not held is empty with the notice and coverageFrom', async () => {
     const notice = 'The text of this filing is not held.';
-    stubFetch(ok([], { notice, coverage_from: '1992-07-28T04:00:00.000Z' }));
-    const page = await client(true).sec.filings.documents('0000002488-90-000001');
+    stubFetch(ok([], { notice, coverage_from: '2026-12-04T05:00:00.000Z' }));
+    const page = await client(true).sec.filings.documents('0001045810-11-000015');
     expect(page.data).toEqual([]);
     expect(page.meta.notice).toBe(notice);
-    expect(page.meta.coverageFrom).toBe('1992-07-28T04:00:00.000Z');
+    expect(page.meta.coverageFrom).toBe('2026-12-04T05:00:00.000Z');
   });
 
   it('document() sends format, limit and cursor and returns the page with its cursor', async () => {
