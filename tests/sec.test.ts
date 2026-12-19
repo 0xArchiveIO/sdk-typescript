@@ -2,7 +2,8 @@
  * SEC EDGAR (client.sec and client.hyperliquid.hip3.filings): filings,
  * financial facts, companies and HIP-3 reactions, against bodies in the
  * shapes the API's /v1/sec routes and /v1/hyperliquid/hip3/filings return.
- * The filings, facts and company are NVIDIA's as SEC EDGAR records them; the
+ * The NVIDIA filing, facts and company are as SEC EDGAR records them (one
+ * synthetic filing tests the live-poll shape); the
  * reaction mids are xyz:NVDA's book around its 2026-11-17 earnings 8-K.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -120,27 +121,31 @@ const EARNINGS_8K = {
   index_url: `${FOLDER}/${ACCESSION}-index.htm`,
 };
 
-/** A Form 3 with two filers (the issuer and the insider), seen live before the nightly refresh. */
-const FORM_3 = {
-  accession: '0001197649-26-000015',
-  form: '3',
+/**
+ * A synthetic filing in the shape the live poll first writes: two filers, an
+ * observedAt after acceptedAt, and the document fields null until the nightly
+ * refresh fills them. Not a real filing.
+ */
+const LIVE_FILING = {
+  accession: '0000000001-26-000001',
+  form: '425',
   items: [],
-  accepted_at: '2026-12-03T01:50:05.000Z',
-  accepted_at_ms: 1_796_262_605_000,
-  filed_date: '2026-12-02',
-  period_of_report: '2026-11-22',
-  observed_at: '2026-12-03T01:50:19.000Z',
-  observed_at_ms: 1_796_262_619_000,
+  accepted_at: '2026-12-18T23:05:12.000Z',
+  accepted_at_ms: 1_797_635_112_000,
+  filed_date: '2026-12-18',
+  period_of_report: null,
+  observed_at: '2026-12-18T23:05:31.000Z',
+  observed_at_ms: 1_797_635_131_000,
   companies: [
-    { cik: 1045810, name: 'NVIDIA CORP' },
-    { cik: 1197649, name: 'HUANG JEN HSUN' },
+    { cik: 1, name: 'EXAMPLE ACQUIRER INC' },
+    { cik: 2, name: 'EXAMPLE TARGET CORP' },
   ],
   primary_document: null,
   size_bytes: null,
   is_xbrl: null,
   is_inline_xbrl: null,
   url: null,
-  index_url: 'https://www.sec.gov/Archives/edgar/data/1045810/000119764926000015/0001197649-26-000015-index.htm',
+  index_url: 'https://www.sec.gov/Archives/edgar/data/1/000000000126000001/0000000001-26-000001-index.htm',
 };
 
 const point = (time: string, timeMs: number, mid: number | null, move?: number | null) => ({
@@ -158,7 +163,7 @@ const REACTION = {
   at: point(ACCEPTED, ACCEPTED_MS, 160.36),
   '5m': point('2026-11-17T21:25:51.000Z', 1_794_950_751_000, 158.785, -0.98),
   '1h': point('2026-11-17T22:20:51.000Z', 1_794_954_051_000, 157.97, -1.49),
-  '24h': point('2026-11-18T21:20:51.000Z', 1_795_036_851_000, 151.455, -5.55),
+  '24h': point('2026-11-18T21:20:51.000Z', 1_795_036_851_000, 151.45499999999998, -5.55),
   next_open: point('2026-11-18T14:30:00.000Z', 1_795_012_200_000, 159.215, -0.71),
   measured_at: '2026-11-18T21:21:52.000Z',
 };
@@ -167,7 +172,11 @@ const HIP3_FILINGS = [
   { ...EARNINGS_8K, markets: [{ symbol: 'xyz:NVDA', cik: 1045810, reaction: REACTION }] },
 ];
 
-/** NVIDIA's net income for fiscal Q1 2017: 196M first reported, 208M after the Q3 10-Q restated it. */
+/**
+ * NVIDIA's net income for the quarter ended 2016-05-01: first reported as 196M
+ * (10-Q accepted 2016-05-25); its Q3 10-Q (accepted 2016-11-22 21:29:33 UTC)
+ * reported the same quarter as 208M, a retrospective accounting change.
+ */
 const FIRST_REPORT = {
   taxonomy: 'us-gaap',
   concept: 'NetIncomeLoss',
@@ -188,7 +197,7 @@ const FIRST_REPORT = {
   first_accession: '0001045810-16-000275',
 };
 
-const RESTATED = {
+const REVISED = {
   ...FIRST_REPORT,
   value: 208000000,
   accession: '0001045810-16-000353',
@@ -279,7 +288,7 @@ describe('sec.filings', () => {
   });
 
   it('list() sends a ticker or a market as given and nothing for the defaults', async () => {
-    const fetchMock = stubFetch(ok([]), ok([FORM_3], { has_more: false }), ok([]));
+    const fetchMock = stubFetch(ok([]), ok([LIVE_FILING], { has_more: false }), ok([]));
     await client().sec.filings.list();
     expect(urlAt(fetchMock, 0).search).toBe('');
     const page = await client().sec.filings.list({ ticker: 'NVDA', form: [] });
@@ -287,7 +296,8 @@ describe('sec.filings', () => {
     expect(page.hasMore).toBe(false);
     expect(page.nextCursor).toBeUndefined();
     expect(page.data[0]!.url).toBeNull();
-    expect(page.data[0]!.companies.map((c) => c.name)).toEqual(['NVIDIA CORP', 'HUANG JEN HSUN']);
+    expect(page.data[0]!.companies.map((c) => c.name)).toEqual(['EXAMPLE ACQUIRER INC', 'EXAMPLE TARGET CORP']);
+    expect(page.data[0]!.observedAtMs! - page.data[0]!.acceptedAtMs!).toBe(19_000);
     await client().sec.filings.list({ market: 'xyz:NVDA', cursor: CURSOR });
     expect(queryAt(fetchMock, 2)).toEqual({ market: 'xyz:NVDA', cursor: CURSOR });
   });
@@ -318,11 +328,11 @@ describe('sec.filings', () => {
     const fetchMock = stubFetch(
       ok([EARNINGS_8K], { has_more: true, next_cursor: CURSOR }),
       ok([], { has_more: true, next_cursor: 'c2' }),
-      ok([FORM_3], { has_more: false }),
+      ok([LIVE_FILING], { has_more: false }),
     );
     const before = Date.now();
     const rows = await collect(client().sec.filings.iterate({ ticker: 'NVDA', limit: 1 }));
-    expect(rows.map((r) => r.accession)).toEqual([ACCESSION, '0001197649-26-000015']);
+    expect(rows.map((r) => r.accession)).toEqual([ACCESSION, '0000000001-26-000001']);
     expect(fetchMock).toHaveBeenCalledTimes(3);
     const ends = [0, 1, 2].map((i) => queryAt(fetchMock, i).end);
     expect(new Set(ends).size).toBe(1);
@@ -388,8 +398,8 @@ describe('sec.facts', () => {
     expect(fact.acceptedAtMs).toBe(1_464_209_713_000);
   });
 
-  it('history() without asOf returns the restated value with the first report alongside', async () => {
-    const fetchMock = stubFetch(ok([RESTATED]));
+  it('history() without asOf returns the revised value with the first report alongside', async () => {
+    const fetchMock = stubFetch(ok([REVISED]));
     const page = await client().sec.facts.history({ cik: '0001045810', concept: 'NetIncomeLoss' });
     expect(queryAt(fetchMock)).toEqual({ cik: '0001045810', concept: 'NetIncomeLoss' });
     const fact = page.data[0]!;
@@ -547,7 +557,7 @@ describe('SEC plans and validation', () => {
 
   it('every route parses with validate: true and keeps the meta', async () => {
     stubFetch(
-      ok([EARNINGS_8K, FORM_3], { has_more: true, next_cursor: CURSOR }),
+      ok([EARNINGS_8K, LIVE_FILING], { has_more: true, next_cursor: CURSOR }),
       ok(EARNINGS_8K),
       ok([FIRST_REPORT], { as_of: '2016-11-22T21:00:00.000Z' }),
       ok([NVIDIA]),
@@ -589,7 +599,7 @@ describe('SEC plans and validation', () => {
           cadence: 'event',
           page_limit: 200,
           intervals: [],
-          notes: 'Every filing in SEC EDGAR\'s electronic archive. Source: SEC EDGAR.',
+          notes: 'SEC EDGAR filings from 1980, each with its acceptance time to the second. Source: SEC EDGAR.',
           plans,
         },
         {

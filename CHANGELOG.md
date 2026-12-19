@@ -9,24 +9,25 @@ semantic versioning.
 
 ## 1.22.0
 
-SEC EDGAR data: every company's filings with their exact acceptance time,
-each company's financial facts as known at any past time, and what each
-HIP-3 perp did after its company's filings. Source: SEC EDGAR. Build, Pro,
+SEC EDGAR data: SEC EDGAR filings from 1980, each with its acceptance time
+to the second, each company's financial facts as known at any past time, and
+what each HIP-3 perp did after its company's filings. Source: SEC EDGAR. Build, Pro,
 Scale and Enterprise plans; 1 credit per call.
 
 ### Added
 - `client.sec`:
   - `sec.filings.list({ cik, ticker, market, form, items, start, end, cursor, limit })`
     returns one page of filings, newest first by acceptance time, one item per
-    filing with every filer, its 8-K items with SEC's titles, `acceptedAt`
-    (UTC, to the second), `observedAt` and the sec.gov links;
+    filing with all its filers, its 8-K items with SEC's titles, `acceptedAt`
+    (UTC, to the second; filings accepted before 2002-04-29 carry SEC's
+    placeholder, midnight Eastern), `observedAt` and the sec.gov links;
     `sec.filings.iterate()` follows every page with `end` fixed once, and
     `sec.filings.get(accession)` returns one filing.
   - `sec.facts.history({ cik | ticker, concept, unit, start, end, asOf })`
     returns one reported XBRL value per period. With `asOf`, only filings
-    accepted by then count: the first-reported value before a restatement,
-    the restated one after it, with `firstValue`, `firstAccession` and
-    `reports`.
+    accepted by then count: the first-reported value before a later filing
+    restates or revises it, the new value after, with `firstValue`,
+    `firstAccession` and `reports`.
   - `sec.companies.list({ q, limit })`: companies by CIK, ticker or name,
     with their tickers, exchanges and Hyperliquid markets.
 - `client.hyperliquid.hip3.filings.list({ symbol, form, items, start, end, cursor, limit })`

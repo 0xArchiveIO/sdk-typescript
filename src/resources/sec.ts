@@ -110,7 +110,7 @@ export class SecFilingsResource {
   ) {}
 
   /**
-   * Get one page of SEC EDGAR filings, one item per filing with every filer,
+   * Get one page of SEC EDGAR filings, one item per filing with all its filers,
    * newest first by acceptance time (UTC, to the second).
    *
    * Filter by one company (`cik`, `ticker` or `market`), `form` and `items`.
@@ -146,7 +146,7 @@ export class SecFilingsResource {
   }
 
   /**
-   * Get one filing by accession number, with every filer. A filing that is
+   * Get one filing by accession number, with all its filers. A filing that is
    * not held is HTTP 404 `not_found`. 1 credit per call.
    *
    * @param accession - Accession number, for example `0001045810-26-000088`
@@ -173,9 +173,10 @@ export class SecFactsResource {
    * (taxonomy, unit, period start and end), ordered by period end.
    *
    * With `asOf`, only values from filings accepted by then count, the latest
-   * per period: before a restatement the first-reported value, after it the
-   * restated one, so a backtest sees what was known. `firstValue`,
-   * `firstAccession` and `reports` show whether a period was restated, and
+   * per period: a later filing can restate or revise a value, and before it
+   * this is the first-reported value, after it the new one, so a backtest
+   * sees what was known. `firstValue`, `firstAccession` and `reports` show
+   * whether a period was reported again with a different value, and
    * `meta.asOf` echoes the time used. More than 20,000 reports in one call
    * is HTTP 400 `invalid_parameter`: pass `unit`, or narrow `start` and
    * `end`. 1 credit per call.
@@ -238,8 +239,8 @@ export class SecCompaniesResource {
 }
 
 /**
- * SEC EDGAR data (`client.sec`): every company's filings with their exact
- * acceptance time, each company's reported XBRL values as known at any past
+ * SEC EDGAR data (`client.sec`): SEC EDGAR filings from 1980, each with its
+ * acceptance time to the second, each company's reported XBRL values as known at any past
  * time, and companies with their Hyperliquid markets. Filings of companies
  * with a HIP-3 market, with what each perp did after them, are on
  * `client.hyperliquid.hip3.filings`.
@@ -255,7 +256,7 @@ export class SecCompaniesResource {
  * const { data: filings } = await client.sec.filings.list({ ticker: 'NVDA', form: '8-K', items: '2.02', limit: 5 });
  * for (const f of filings) console.log(f.acceptedAt, f.form, f.items.map((i) => i.code), f.url);
  *
- * // Net income as known before and after a restating filing
+ * // Net income as known before and after a later 10-Q revised it
  * const { data: facts, meta } = await client.sec.facts.history({
  *   ticker: 'NVDA', concept: 'NetIncomeLoss', unit: 'USD', asOf: '2016-11-22T21:00:00Z',
  * });

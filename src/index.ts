@@ -19,7 +19,7 @@
  *   factor on core perps (client.hyperliquid.factors.momentum)
  * - Sports odds on client.sports: leagues, venues, coverage, canonical events,
  *   and each venue's prices per event now, at an instant, and over a window
- * - SEC EDGAR on client.sec: filings with their exact acceptance time, each
+ * - SEC EDGAR on client.sec: filings with their acceptance time to the second, each
  *   company's XBRL facts as known at any past time, and companies with their
  *   Hyperliquid markets; filings of companies with a HIP-3 market, with each
  *   perp's reaction, on client.hyperliquid.hip3.filings (Build and above)

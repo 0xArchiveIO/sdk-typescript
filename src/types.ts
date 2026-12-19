@@ -3401,7 +3401,7 @@ export interface SecFilingItem {
   title: string | null;
 }
 
-/** One filer of a filing (a Form 4 lists the insider and the issuer). */
+/** One filer of a filing (an insider's Form 4 lists the insider and the issuer). */
 export interface SecFilingCompany {
   /** CIK. */
   cik: number;
@@ -3410,10 +3410,14 @@ export interface SecFilingCompany {
 }
 
 /**
- * One SEC EDGAR filing with every filer. `acceptedAt` is when EDGAR accepted
- * it (UTC, to the second); `observedAt` is when 0xArchive first held it (for
- * filings loaded from SEC's archive it equals `acceptedAt`). Unknown times
- * are null, never 0.
+ * One SEC EDGAR filing with all its filers. `acceptedAt` is when EDGAR
+ * accepted it (UTC, to the second); filings accepted before 2002-04-29 carry
+ * SEC's placeholder acceptance time, midnight Eastern. For filings loaded
+ * from SEC's archive (everything accepted before 2026-12-18 22:30 UTC),
+ * `observedAt` equals `acceptedAt` and does not mark when 0xArchive held it;
+ * filings the nightly refresh adds carry the refresh time. For filings the
+ * live poll catches, usually within a minute of acceptance, it is when
+ * 0xArchive first held them. Unknown times are null, never 0.
  */
 export interface SecFiling {
   /** Accession number, for example `0001045810-26-000088`. */
@@ -3430,11 +3434,15 @@ export interface SecFiling {
   filedDate: string;
   /** Period of report (`YYYY-MM-DD`), where the filing has one. */
   periodOfReport: string | null;
-  /** When 0xArchive first held the filing (RFC 3339 UTC). */
+  /**
+   * When 0xArchive first held the filing (RFC 3339 UTC) for filings the live
+   * poll catches; equal to `acceptedAt` for filings loaded from SEC's archive,
+   * and the refresh time for filings the nightly refresh adds.
+   */
   observedAt: string | null;
   /** `observedAt` in Unix ms. */
   observedAtMs: number | null;
-  /** Every filer, by CIK. */
+  /** All its filers, by CIK. */
   companies: SecFilingCompany[];
   /** File name of the primary document. Null on a filing first seen live until the nightly refresh fills it. */
   primaryDocument: string | null;
@@ -3514,7 +3522,7 @@ export interface Hip3Filing extends SecFiling {
 /**
  * One period's reported value of an XBRL concept, as known at `meta.asOf`
  * (or now): the report from the latest filing accepted by then. `firstValue`
- * and `reports` show whether the period was restated.
+ * and `reports` show whether the period was reported again with a different value.
  */
 export interface SecFact {
   /** Taxonomy, for example `us-gaap`, `ifrs-full` or `dei`. */
