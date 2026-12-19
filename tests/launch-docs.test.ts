@@ -39,8 +39,12 @@ describe('1.23.0 release surface', () => {
       expect(sec).toContain(text);
     }
     const coverage = section(readme, '**SEC EDGAR** coverage', '## Free Plan');
-    for (const text of ['1992-07-28 04:00', '1995-09-15', '1996-04-01 to 1996-09-30', 'coverage grows daily until complete']) {
+    for (const text of ['1995-09-15', '1996-04-01 to 1996-09-30', 'coverage grows daily until complete', '`sec_documents`', '`availableFrom`', 'usually readable within a minute']) {
       expect(coverage).toContain(text);
+    }
+    // Text is being loaded: no surface may name an older start as served now.
+    for (const text of [coverage, sec, section(changelog, '## 1.23.0', '## 1.22.0')]) {
+      expect(text).not.toMatch(/text of filings' documents from 1992|floor is 1992|about a minute/i);
     }
     expect(sec).toContain("Filing text is being loaded from SEC's daily feed archive (1995-09-15 onward); coverage grows daily until complete.");
     expect(sec.toLowerCase()).not.toContain("every filing in sec's daily feed archive");
@@ -92,7 +96,8 @@ describe('1.22.0 release surface', () => {
       '`not_found`',
       'Source: SEC EDGAR.',
       'the SEC does not endorse it',
-      "Filings accepted before 2002-04-29 carry SEC's placeholder acceptance time, midnight Eastern.",
+      "Most filings accepted before 2002-04-29 carry SEC's placeholder acceptance time, midnight Eastern.",
+      'not investment advice',
       'everything accepted before 2026-12-18 22:30 UTC',
       'a retrospective accounting change',
       'page until `hasMore` is false, never stop on a short or empty page',

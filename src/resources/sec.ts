@@ -212,9 +212,11 @@ export class SecFilingsResource {
    * (images, PDFs, spreadsheets, archives), raw XBRL and asset-level data are
    * listed with `textOmitted` saying why.
    *
-   * A filing whose text is not held yet (new filings are usually read within
-   * a minute of acceptance) is an empty list with `meta.notice`; before the
-   * text starts, `meta.coverageFrom` says where. A filing that is not held is
+   * A filing whose text is not held yet (new filings are usually readable
+   * within a minute of acceptance) is an empty list with `meta.notice`; before
+   * the text starts, `meta.coverageFrom` says where. Filing text is being
+   * loaded from SEC's daily feed archive; the current first date is
+   * `availableFrom` on the `sec_documents` row of `client.capabilities()`. A filing that is not held is
    * HTTP 404 `not_found`. Unpaged. 1 credit per call.
    *
    * @param accession - Accession number, for example `0001045810-26-000088`
@@ -376,7 +378,7 @@ export class SecCompaniesResource {
  * `client.hyperliquid.hip3.filings`.
  *
  * Source: SEC EDGAR. 0xArchive is not affiliated with the SEC, and the SEC
- * does not endorse it.
+ * does not endorse it. For information only; not investment advice.
  *
  * Plans: Build, Pro, Scale and Enterprise. A Free key gets HTTP 403
  * `forbidden`, thrown as `PlanRequiredError`. Every call costs 1 credit.
@@ -429,7 +431,8 @@ function checkHip3Params(params: Hip3FilingsParams): void {
 /**
  * SEC filings of companies with a HIP-3 market, each with what every one of
  * the company's perps did after it (`client.hyperliquid.hip3.filings`).
- * Source: SEC EDGAR. Build, Pro, Scale and Enterprise plans.
+ * Source: SEC EDGAR. Build, Pro, Scale and Enterprise plans. Reactions are
+ * recorded order book data, for information only and not investment advice.
  */
 export class Hip3FilingsResource {
   constructor(

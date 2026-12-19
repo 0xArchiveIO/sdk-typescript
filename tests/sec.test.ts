@@ -390,6 +390,22 @@ describe('sec.filings', () => {
     expect(queryAt(fetchMock, 3).cursor).toBe('1542758400000_0000000000-00-000000');
   });
 
+  it('iterate() reads a run of empty pages and stops only on the empty last page with hasMore false', async () => {
+    // The shape of NVIDIA's 10-K walk (ticker NVDA, form 10-K, limit 200): twelve windows,
+    // the last five empty, and only the twelfth with has_more false.
+    const sizes = [4, 4, 4, 4, 4, 4, 1, 0, 0, 0, 0, 0];
+    const cursors = sizes.slice(1).map((_, i) => `${1671565959963 - i * 126144000001}_9999999999-99-999999`);
+    const fetchMock = stubFetch(
+      ...sizes.map((n, i) =>
+        ok(Array.from({ length: n }, () => EARNINGS_8K), i < cursors.length ? { has_more: true, next_cursor: cursors[i] } : { has_more: false }),
+      ),
+    );
+    const rows = await collect(client().sec.filings.iterate({ ticker: 'NVDA', form: '10-K', limit: 200 }));
+    expect(rows).toHaveLength(25);
+    expect(fetchMock).toHaveBeenCalledTimes(12);
+    expect(sizes.map((_, i) => queryAt(fetchMock, i).cursor)).toEqual([undefined, ...cursors]);
+  });
+
   it('an explicit start beyond the plan\'s per-request range comes back as historical_range_exceeded', async () => {
     stubFetch(
       fail(400, 'historical_range_exceeded', 'Maximum range is 1460 days per request. Requested range is 17152 days. Ask for at most 1460 days at a time and page each window with meta.next_cursor, or pass cik, ticker or market without start: the filings come newest first and meta.next_cursor pages back through the whole history.', { param: 'start' }),
@@ -504,11 +520,11 @@ describe('sec.filings documents', () => {
 
   it('documents() of a filing whose text is not held is empty with the notice and coverageFrom', async () => {
     const notice = 'The text of this filing is not held.';
-    stubFetch(ok([], { notice, coverage_from: '1992-07-28T04:00:00.000Z' }));
-    const page = await client(true).sec.filings.documents('0000002488-90-000001');
+    stubFetch(ok([], { notice, coverage_from: '2026-12-04T05:00:00.000Z' }));
+    const page = await client(true).sec.filings.documents('0001045810-11-000015');
     expect(page.data).toEqual([]);
     expect(page.meta.notice).toBe(notice);
-    expect(page.meta.coverageFrom).toBe('1992-07-28T04:00:00.000Z');
+    expect(page.meta.coverageFrom).toBe('2026-12-04T05:00:00.000Z');
   });
 
   it('document() sends format, limit and cursor and returns the page with its cursor', async () => {

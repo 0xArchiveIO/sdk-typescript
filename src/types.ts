@@ -3425,8 +3425,8 @@ export interface SecFilingCompany {
 
 /**
  * One SEC EDGAR filing with all its filers. `acceptedAt` is when EDGAR
- * accepted it (UTC, to the second); filings accepted before 2002-04-29 carry
- * SEC's placeholder acceptance time, midnight Eastern. For filings loaded
+ * accepted it (UTC, to the second); most filings accepted before 2002-04-29
+ * carry SEC's placeholder acceptance time, midnight Eastern. For filings loaded
  * from SEC's archive (everything accepted before 2026-12-18 22:30 UTC),
  * `observedAt` equals `acceptedAt` and does not mark when 0xArchive held it;
  * filings the nightly refresh adds carry the refresh time. For filings the
