@@ -53,11 +53,14 @@ describe('1.22.0 release surface', () => {
       "Filings accepted before 2002-04-29 carry SEC's placeholder acceptance time, midnight Eastern.",
       'everything accepted before 2026-12-18 22:30 UTC',
       'a retrospective accounting change',
+      'page until `hasMore` is false, never stop on a short or empty page',
+      '`historical_range_exceeded`',
+      'never before 1980-01-02',
     ]) {
       expect(sec).toContain(text);
     }
     const secNotes = section(changelog, '## 1.22.0', '## 1.21.0');
-    for (const text of ['exact acceptance time', 'before 2001', "every company's filings", 'every filing in', 'that restated it', 'seconds after']) {
+    for (const text of ['exact acceptance time', 'before 2001', "every company's filings", 'every filing in', 'that restated it', 'seconds after', 'to the start of the archive', 'request_range_exceeded']) {
       expect(sec.toLowerCase()).not.toContain(text.toLowerCase());
       expect(secNotes.toLowerCase()).not.toContain(text.toLowerCase());
     }

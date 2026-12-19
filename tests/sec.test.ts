@@ -148,6 +148,26 @@ const LIVE_FILING = {
   index_url: 'https://www.sec.gov/Archives/edgar/data/1/000000000126000001/0000000001-26-000001-index.htm',
 };
 
+/** The 10-Q that reported NVIDIA's fiscal Q1 2017 net income again, as SEC's index page lists it. */
+const Q3_FY17_10Q = {
+  accession: '0001045810-16-000353',
+  form: '10-Q',
+  items: [],
+  accepted_at: '2016-11-22T21:29:33.000Z',
+  accepted_at_ms: 1_479_850_173_000,
+  filed_date: '2016-11-22',
+  period_of_report: '2016-10-30',
+  observed_at: '2016-11-22T21:29:33.000Z',
+  observed_at_ms: 1_479_850_173_000,
+  companies: [{ cik: 1045810, name: 'NVIDIA CORP' }],
+  primary_document: 'nvda2017q310q.htm',
+  size_bytes: 8076804,
+  is_xbrl: true,
+  is_inline_xbrl: false,
+  url: 'https://www.sec.gov/Archives/edgar/data/1045810/000104581016000353/nvda2017q310q.htm',
+  index_url: 'https://www.sec.gov/Archives/edgar/data/1045810/000104581016000353/0001045810-16-000353-index.htm',
+};
+
 const point = (time: string, timeMs: number, mid: number | null, move?: number | null) => ({
   time,
   time_ms: timeMs,
@@ -343,6 +363,36 @@ describe('sec.filings', () => {
     expect(queryAt(fetchMock, 2).ticker).toBe('NVDA');
   });
 
+  it('iterate() with a company and no start walks back through short and empty pages until hasMore is false', async () => {
+    // A company's history, newest first, one bounded window a page: the second window holds no filing.
+    const fetchMock = stubFetch(
+      ok([EARNINGS_8K], { has_more: true, next_cursor: CURSOR }),
+      ok([], { has_more: true, next_cursor: '1668988800000_0000000000-00-000000' }),
+      ok([], { has_more: true, next_cursor: '1542758400000_0000000000-00-000000' }),
+      ok([Q3_FY17_10Q], { has_more: false }),
+    );
+    const rows = await collect(client().sec.filings.iterate({ ticker: 'NVDA', limit: 50 }));
+    expect(rows.map((r) => r.accession)).toEqual([ACCESSION, Q3_FY17_10Q.accession]);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    for (const i of [0, 1, 2, 3]) {
+      expect(queryAt(fetchMock, i).start).toBeUndefined();
+      expect(queryAt(fetchMock, i).ticker).toBe('NVDA');
+    }
+    expect(new Set([0, 1, 2, 3].map((i) => queryAt(fetchMock, i).end)).size).toBe(1);
+    expect(queryAt(fetchMock, 3).cursor).toBe('1542758400000_0000000000-00-000000');
+  });
+
+  it('an explicit start beyond the plan\'s per-request range comes back as historical_range_exceeded', async () => {
+    stubFetch(
+      fail(400, 'historical_range_exceeded', 'Maximum range is 1460 days per request. Requested range is 17152 days. Ask for at most 1460 days at a time and page each window with meta.next_cursor, or pass cik, ticker or market without start: the filings come newest first and meta.next_cursor pages back through the whole history.', { param: 'start' }),
+    );
+    const error = (await client()
+      .sec.filings.list({ ticker: 'NVDA', start: '1980-01-02T05:00:00Z' })
+      .catch((e: unknown) => e)) as OxArchiveError;
+    expect(error.code).toBe(400);
+    expect(error.errorCode).toBe('historical_range_exceeded');
+  });
+
   it('iterate() stops with an error when a page repeats its cursor', async () => {
     stubFetch(ok([EARNINGS_8K], { has_more: true, next_cursor: CURSOR }), ok([], { has_more: true, next_cursor: CURSOR }));
     await expect(collect(client().sec.filings.iterate({ end: ACCEPTED_MS }))).rejects.toThrow(/cursor it was sent/);
@@ -523,12 +573,19 @@ describe('hyperliquid.hip3.filings', () => {
     expect(page.meta.notice).toBe(notice);
   });
 
-  it('iterate() fixes end once and follows every page', async () => {
-    const fetchMock = stubFetch(ok(HIP3_FILINGS, { has_more: true, next_cursor: CURSOR }), ok([], { has_more: false }));
+  it('iterate() fixes end once and follows every page, through an empty one while hasMore is true', async () => {
+    const fetchMock = stubFetch(
+      ok(HIP3_FILINGS, { has_more: true, next_cursor: CURSOR }),
+      ok([], { has_more: true, next_cursor: '1771261020000_0000000000-00-000000' }),
+      ok([], { has_more: false }),
+    );
     const rows = await collect(client().hyperliquid.hip3.filings.iterate({ symbol: 'xyz:NVDA' }));
     expect(rows).toHaveLength(1);
-    expect(queryAt(fetchMock, 0).end).toBe(queryAt(fetchMock, 1).end);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(queryAt(fetchMock, 0).end).toBe(queryAt(fetchMock, 2).end);
+    expect(queryAt(fetchMock, 0).start).toBeUndefined();
     expect(queryAt(fetchMock, 1)).toMatchObject({ symbol: 'xyz:NVDA', cursor: CURSOR });
+    expect(queryAt(fetchMock, 2)).toMatchObject({ symbol: 'xyz:NVDA', cursor: '1771261020000_0000000000-00-000000' });
   });
 
   it('list() refuses a bad limit before sending', async () => {

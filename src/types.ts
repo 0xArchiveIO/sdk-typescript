@@ -3294,9 +3294,12 @@ export type SecFilterValues = string | readonly string[];
  * Parameters for one page of SEC filings (`client.sec.filings.list()`).
  *
  * Pass at most one of `cik`, `ticker` and `market`. Without one, the window
- * defaults to the 30 days before `end`; with one, it defaults to the whole
- * archive. To page, pass the previous page's `nextCursor` as `cursor` with
- * the same filters and window.
+ * defaults to the 30 days before `end`. With one and no `start`, the
+ * company's filings come newest first and page back through its whole
+ * history, one window of up to 1,460 days per page, to 1980-01-02. To page,
+ * pass the previous page's `nextCursor` as `cursor` with the same filters and
+ * window; a page can be short or empty while `hasMore` is true, so stop only
+ * when `hasMore` is false.
  */
 export interface SecFilingsParams {
   /** Company CIK, up to 10 digits (leading zeros allowed). */
@@ -3313,7 +3316,13 @@ export interface SecFilingsParams {
   form?: SecFilterValues;
   /** Form 8-K item codes (`'2.02'` for results): filings carrying any of them. */
   items?: SecFilterValues;
-  /** Earliest acceptance time (Unix ms, ISO 8601 string or `Date`). */
+  /**
+   * Earliest acceptance time (Unix ms, ISO 8601 string or `Date`). Default 30
+   * days before `end`; with a company and no `start`, newest first, paged back
+   * to 1980-01-02 through `nextCursor` (one window of up to 1,460 days per
+   * page). An explicit `start` more than 1,460 days before `end` is HTTP 400
+   * `historical_range_exceeded`.
+   */
   start?: Timestamp;
   /** Latest acceptance time, inclusive (Unix ms, ISO 8601 string or `Date`). Defaults to now. */
   end?: Timestamp;
@@ -3366,8 +3375,9 @@ export interface SecCompaniesParams {
 /**
  * Parameters for one page of filings of companies with a HIP-3 market
  * (`client.hyperliquid.hip3.filings.list()`). Without `symbol` the window
- * defaults to the 30 days before `end`; with it, from the first HIP-3 order
- * book (2026-02-16 16:57 UTC).
+ * defaults to the 30 days before `end`; with it and no `start`, from the
+ * first HIP-3 order book (2026-02-16 16:57 UTC), paged back through
+ * `nextCursor`. Stop only when `hasMore` is false.
  */
 export interface Hip3FilingsParams {
   /** A HIP-3 market (`'xyz:NVDA'`, case-sensitive): only its company's filings and only this market's reaction. */
@@ -3376,7 +3386,11 @@ export interface Hip3FilingsParams {
   form?: SecFilterValues;
   /** Form 8-K item codes (`'2.02'` for results): filings carrying any of them. */
   items?: SecFilterValues;
-  /** Earliest acceptance time (Unix ms, ISO 8601 string or `Date`). */
+  /**
+   * Earliest acceptance time (Unix ms, ISO 8601 string or `Date`). Default 30
+   * days before `end`; with `symbol` and no `start`, from the first HIP-3
+   * order book (2026-02-16 16:57 UTC), paged back through `nextCursor`.
+   */
   start?: Timestamp;
   /** Latest acceptance time, inclusive (Unix ms, ISO 8601 string or `Date`). Defaults to now. */
   end?: Timestamp;

@@ -114,10 +114,16 @@ export class SecFilingsResource {
    * newest first by acceptance time (UTC, to the second).
    *
    * Filter by one company (`cik`, `ticker` or `market`), `form` and `items`.
-   * Without a company the window defaults to the 30 days before `end`; with
-   * one, to the whole archive. While `nextCursor` is set, pass it back as
-   * `cursor` with the same filters and window, and stop when it is absent.
-   * 1 credit per call.
+   * Without a company the window defaults to the 30 days before `end`. With
+   * one and no `start`, the company's filings come newest first and page back
+   * through its whole history: each page reads at most the plan's
+   * per-request range (1,460 days on paid plans) back from the cursor or
+   * `end`, never before 1980-01-02. A page can hold fewer filings than
+   * `limit`, or none, while `hasMore` is true: pass `nextCursor` back as
+   * `cursor` with the same filters and window until `hasMore` is false, and
+   * never stop on a short or empty page. An explicit `start` more than 1,460
+   * days before `end` is HTTP 400 `historical_range_exceeded`. 1 credit per
+   * call.
    *
    * @param params - company, `form`, `items`, the window on acceptance time, cursor and page size (default 50, max 200)
    * @returns Filings, `nextCursor` and `hasMore`, and `meta`
@@ -134,8 +140,10 @@ export class SecFilingsResource {
 
   /**
    * Yield every filing of the window, newest first, following `nextCursor`
-   * until it is absent. When `end` is left out it is fixed to the current
-   * time before the first request, so every page reads the same window.
+   * until it is absent (`hasMore` false), through short and empty pages.
+   * When `end` is left out it is fixed to the current time before the first
+   * request and sent on every page. With a company and no `start`, the walk
+   * pages back through the company's whole history, to 1980-01-02.
    *
    * @param params - company, `form`, `items`, the window and page size
    */
@@ -319,9 +327,11 @@ export class Hip3FilingsResource {
    * Filings start with the first HIP-3 order book (2026-02-16 16:57 UTC). A
    * `start` before it sets `meta.coverageFrom` and `meta.notice`; earlier
    * filings of these companies are on `client.sec.filings.list()`. Without
-   * `symbol` the window defaults to the 30 days before `end`. While
+   * `symbol` the window defaults to the 30 days before `end`; with it and no
+   * `start`, from the first HIP-3 order book, paged back the same way. While
    * `nextCursor` is set, pass it back as `cursor` with the same filters and
-   * window. 1 credit per call.
+   * window: a page can be short or empty while `hasMore` is true, so stop
+   * only when `hasMore` is false. 1 credit per call.
    *
    * @param params - `symbol`, `form`, `items`, the window, cursor and page size (default 50, max 200)
    * @returns Filings with markets and reactions, `nextCursor` and `hasMore`, and `meta`
@@ -338,8 +348,10 @@ export class Hip3FilingsResource {
 
   /**
    * Yield every filing of the window, newest first, following `nextCursor`
-   * until it is absent. When `end` is left out it is fixed to the current
-   * time before the first request, so every page reads the same window.
+   * until it is absent (`hasMore` false), through short and empty pages.
+   * When `end` is left out it is fixed to the current time before the first
+   * request and sent on every page. With `symbol` and no `start`, the walk
+   * pages back to the first HIP-3 order book.
    *
    * @param params - `symbol`, `form`, `items`, the window and page size
    */
