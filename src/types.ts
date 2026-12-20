@@ -5,6 +5,10 @@ import type { ErrorCode, Venue } from './contract';
  * Configuration options for the 0xarchive client
  */
 export interface ClientOptions {
+  /** Optional Node.js integration tag (defaults to OXARCHIVE_INTEGRATION). */
+  integration?: string;
+  /** Replace the entire generated User-Agent in Node.js. */
+  userAgent?: string;
   /** Your 0xarchive API key */
   apiKey: string;
   /** Base URL for the API (defaults to https://api.0xarchive.io) */

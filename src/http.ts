@@ -1,4 +1,5 @@
 import type { z } from 'zod';
+import { userAgentHeaders } from './user-agent';
 import type { ApiResponse, ApiError, CursorResponse } from './types';
 import { OxArchiveError, PlanRequiredError } from './types';
 import { TIME_PARAMS, toUnixMs } from './time';
@@ -70,6 +71,8 @@ export function transformKeys(
 }
 
 export interface HttpClientOptions {
+  integration?: string;
+  userAgent?: string;
   baseUrl: string;
   apiKey: string;
   timeout: number;
@@ -187,7 +190,10 @@ export class HttpClient {
   private timeout: number;
   private validate: boolean;
 
+  readonly userAgentHeaders: Record<string, string>;
+
   constructor(options: HttpClientOptions) {
+    this.userAgentHeaders = userAgentHeaders(options.integration, options.userAgent);
     this.baseUrl = options.baseUrl.replace(/\/$/, '');
     this.apiKey = options.apiKey;
     this.timeout = options.timeout;
@@ -306,6 +312,7 @@ export class HttpClient {
       const response = await fetch(url.toString(), {
         method,
         headers: {
+          ...this.userAgentHeaders,
           'X-API-Key': this.apiKey,
           'Content-Type': 'application/json',
           // Selects the response shapes this SDK parses (see ./contract).
