@@ -17,6 +17,9 @@ jobs:
         with:
           node-version: '24.22.1'
       - run: npm install --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test -- --run
       - run: npm run build
       - name: Plant a stray directory that must not be packaged
         run: mkdir -p .scratch/probe && echo stray > .scratch/probe/stray.rs
