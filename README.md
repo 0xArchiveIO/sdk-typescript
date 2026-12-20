@@ -190,6 +190,16 @@ The sports odds rows (`sports_events` and `sports_odds`) belong to no single ven
 
 The WebSocket client checks channels against `WS_CHANNEL_CAPABILITIES`, a table that mirrors this endpoint, so a live subscription or replay the API does not offer is refused before it is sent.
 
+## Request identification
+
+Node.js REST requests send a `User-Agent` with the SDK version, runtime, OS and architecture. Browsers receive no extra headers.
+When a coding agent is detected, the header includes its name, not the marker value.
+Set `DO_NOT_TRACK=1` or `OXARCHIVE_NO_AGENT_DETECT=1` to omit the agent.
+
+Use `new OxArchive({ apiKey, integration: 'langchain' })` or `OXARCHIVE_INTEGRATION` to label an integration.
+The option takes precedence. Tags keep up to 40 lowercase ASCII letters, digits, dots,
+hyphens or underscores. Use a public name, not a secret. Set `userAgent: 'my-client/1'` to replace the entire header.
+
 ## REST API Reference
 
 Core resources (orderbook, trades, instruments, funding, openInterest, candles, freshness, summary, priceHistory) are exposed on the venue and family clients where the route is supported. Hyperliquid core, HIP-3, HIP-4, Spot, and the two Lighter deployments have different resource subsets; see each section for details. `client.rhLighter` has the same resources as `client.lighter` except the L3 order book and the L1 account lookup; see [Lighter on Robinhood Chain](#lighter-on-robinhood-chain).

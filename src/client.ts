@@ -193,6 +193,8 @@ export class OxArchive {
       apiKey: options.apiKey,
       timeout: options.timeout ?? DEFAULT_TIMEOUT,
       validate: options.validate ?? false,
+      integration: options.integration,
+      userAgent: options.userAgent,
     });
 
     // Exchange-specific clients (recommended)

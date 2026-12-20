@@ -97,7 +97,11 @@ export class Web3Resource {
     try {
       const response = await fetch(url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', [API_VERSION_HEADER]: API_VERSION },
+        headers: {
+          ...this.http.userAgentHeaders,
+          'Content-Type': 'application/json',
+          [API_VERSION_HEADER]: API_VERSION,
+        },
         body: JSON.stringify({ tier }),
         signal: controller.signal,
       });
@@ -149,6 +153,7 @@ export class Web3Resource {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          ...this.http.userAgentHeaders,
           'payment-signature': paymentSignature,
           [API_VERSION_HEADER]: API_VERSION,
         },

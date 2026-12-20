@@ -7,6 +7,8 @@ semantic versioning.
 
 ## Unreleased
 
+- Identify Node.js REST requests with a configurable `User-Agent`, optional integration tag and opt-out for coding-agent detection.
+
 ## 1.23.0 (2026-12-19)
 
 The text of SEC EDGAR filings: every document of a filing, and its text with
