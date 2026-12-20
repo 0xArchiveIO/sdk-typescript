@@ -10,6 +10,12 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
+it('uses the package version in the SDK User-Agent', () => {
+  const ua = buildUserAgent(undefined, {});
+  expect(ua.split(' ')[0]).toBe(`0xarchive-sdk-typescript/${version}`);
+  console.log(ua);
+});
+
 it('identifies REST and raw Web3 requests with bounded metadata', async () => {
   vi.stubEnv('AI_AGENT', ' github-copilot-cli ');
   vi.stubEnv('DO_NOT_TRACK', '0');
