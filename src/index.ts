@@ -2,7 +2,7 @@
  * @0xarchive/sdk - Official TypeScript SDK for 0xarchive
  *
  * Historical Market Data API for these top-level venue APIs:
- * - Hyperliquid (perpetuals data from April 2023)
+ * - Hyperliquid perpetuals (order books from April 2023, every trade from 2025-03-22 10:48 UTC)
  * - Hyperliquid HIP-3 builder perps under the Hyperliquid namespace at /v1/hyperliquid/hip3 and client.hyperliquid.hip3
  * - Hyperliquid HIP-4 outcome markets at /v1/hyperliquid/hip4 and client.hyperliquid.hip4
  * - Hyperliquid Spot at /v1/hyperliquid/spot and client.spot (candles from 2025-03-22 10:50 UTC; trades from 2025-03-22 10:50:22 UTC; order book, L4 and TWAP from 2026-05-05)

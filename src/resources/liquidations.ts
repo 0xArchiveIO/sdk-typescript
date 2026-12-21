@@ -26,7 +26,7 @@ import {
  *
  * Retrieve historical liquidation events from Hyperliquid.
  *
- * Note: Liquidation data is available from May 25, 2025 onwards.
+ * Note: Liquidation events are served from December 22, 2025 onwards.
  *
  * @example
  * ```typescript
