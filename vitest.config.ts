@@ -3,6 +3,8 @@ import { version } from './package.json';
 
 export default defineConfig({
   define: { __OXARCHIVE_SDK_VERSION__: JSON.stringify(version) },
+  // Run the copyable examples against source without requiring a dist build.
+  resolve: { alias: { '@0xarchive/sdk': `${__dirname}/src/index.ts` } },
   test: {
     globals: true,
     environment: 'node',
