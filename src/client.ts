@@ -90,7 +90,7 @@ export class OxArchive {
   private http: HttpClient;
 
   /**
-   * Hyperliquid exchange data (orderbook, trades, funding, OI from April 2023)
+   * Hyperliquid core data (order books from April 2023, every trade from 2025-03-22 10:48 UTC, funding and OI from May 2023)
    */
   public readonly hyperliquid: HyperliquidClient;
 
