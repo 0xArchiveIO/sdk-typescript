@@ -11,13 +11,34 @@ const section = (text: string, start: string, end: string): string => {
   return text.slice(from, to);
 };
 
-describe('1.23.0 release surface', () => {
+describe('1.24.0 release surface', () => {
   const readme = readRepoFile('README.md');
   const changelog = readRepoFile('CHANGELOG.md');
   const pkg = JSON.parse(readRepoFile('package.json')) as { version: string };
 
   it('carries one aligned version', () => {
-    expect(pkg.version).toBe('1.23.0');
+    expect(pkg.version).toBe('1.24.0');
+    expect(changelog.indexOf('## 1.24.0 (2026-12-21)')).toBeGreaterThan(changelog.indexOf('## Unreleased'));
+    expect(changelog.indexOf('## 1.24.0')).toBeLessThan(changelog.indexOf('## 1.23.0'));
+  });
+
+  it('documents request identification and the charts example', () => {
+    const identification = section(readme, '## Request identification', '## REST API Reference');
+    const notes = section(changelog, '## 1.24.0', '## 1.23.0');
+    for (const text of ['`OXARCHIVE_INTEGRATION`', '`DO_NOT_TRACK=1`', '`OXARCHIVE_NO_AGENT_DETECT=1`', 'up to 40 lowercase ASCII']) {
+      expect(identification).toContain(text);
+      expect(notes).toContain(text);
+    }
+    expect(notes).toContain('`examples/exchange-safe-charts.ts`');
+    expect(notes).not.toContain('—');
+  });
+});
+
+describe('1.23.0 release surface', () => {
+  const readme = readRepoFile('README.md');
+  const changelog = readRepoFile('CHANGELOG.md');
+
+  it('keeps its changelog entry in order', () => {
     expect(changelog.indexOf('## 1.23.0')).toBeGreaterThanOrEqual(0);
     expect(changelog.indexOf('## 1.23.0')).toBeLessThan(changelog.indexOf('## 1.22.0'));
   });

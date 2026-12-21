@@ -7,7 +7,27 @@ semantic versioning.
 
 ## Unreleased
 
-- Identify Node.js REST requests with a configurable `User-Agent`, optional integration tag and opt-out for coding-agent detection.
+## 1.24.0 (2026-12-21)
+
+Request identification for Node.js, and a charts example.
+
+### Added
+- In Node.js, REST requests send a `User-Agent` with the SDK version, the
+  Node.js version, the OS and the architecture; browsers get no extra
+  headers. `new OxArchive({ apiKey, integration })`, or the
+  `OXARCHIVE_INTEGRATION` environment variable, adds an integration tag of
+  up to 40 lowercase ASCII letters, digits, dots, hyphens or underscores;
+  the option takes precedence. `userAgent` replaces the whole header. When
+  a coding agent is detected, the header includes its name, never the value
+  of its environment marker; set `DO_NOT_TRACK=1` or
+  `OXARCHIVE_NO_AGENT_DETECT=1` to leave it out. `ClientOptions` gains
+  `integration` and `userAgent`.
+
+### Examples
+- `examples/exchange-safe-charts.ts`: yesterday's hourly BTC candles and
+  funding on Hyperliquid and Lighter, charted separately for each venue in
+  a local HTML file. A failed request shows its SDK error status instead of
+  an empty chart, and the API key stays in the Node.js process.
 
 ## 1.23.0 (2026-12-19)
 
