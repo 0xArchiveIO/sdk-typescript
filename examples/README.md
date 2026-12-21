@@ -1,6 +1,8 @@
 # TypeScript examples
 
-Short scripts for the [0xArchive TypeScript SDK](https://www.npmjs.com/package/@0xarchive/sdk), one Hyperliquid job each. Each one is a single file you can copy, and each links to a fuller project in [0xArchiveIO/examples](https://github.com/0xArchiveIO/examples) with charts and committed output.
+Copy one of these single-file examples for the [0xArchive TypeScript SDK](https://www.npmjs.com/package/@0xarchive/sdk).
+
+- [`exchange-safe-charts.ts`](exchange-safe-charts.ts): Yesterday’s hourly BTC candles and funding on Hyperliquid and Lighter. Open `exchange-safe-charts.html` locally. Each series keeps its venue, and a failed request displays its SDK status instead of an empty chart.
 
 - [`candles-to-csv.ts`](candles-to-csv.ts): Hourly BTC candles for the last 7 full UTC days, written to a CSV file. Fuller project: [Hyperliquid OHLCV candles to CSV](https://github.com/0xArchiveIO/examples/tree/main/hyperliquid-candles-to-csv).
 - [`funding-history.ts`](funding-history.ts): Hourly BTC funding for the last 7 full UTC days: the average, the annualized rate, the highest and lowest hour, and how many hours were positive. Fuller project: [Hyperliquid funding rate history and open interest](https://github.com/0xArchiveIO/examples/tree/main/hyperliquid-funding-rate-history).
@@ -19,4 +21,4 @@ npx tsx candles-to-csv.ts
 
 Each script reads whole UTC days that end before today, or a past instant, so it runs on a Free key. Free keys read the most recent 30 days, measured to the second, and after an account's first 30 days they cannot read today (UTC). On Free, set `DAYS` in the candles and funding scripts to 29 at most; Build and above read the full retained archive.
 
-Change `SYMBOL` at the top of a script to read another Hyperliquid perp.
+The charts example uses BTC on both venues. [Get a Free key](https://www.0xarchive.io/signup?utm_source=exchange-safe-charts&utm_medium=devtool&utm_campaign=devtools-2026-12) and keep it in the Node process, not the HTML. For the Hyperliquid-only scripts, change `SYMBOL` to read another perp.
