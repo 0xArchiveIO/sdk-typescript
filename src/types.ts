@@ -5028,7 +5028,7 @@ export class OxArchiveError extends Error {
   earliestStartMs?: number;
   /** On a Free refusal for today's data, the latest time Free serves (Unix ms). */
   latestEndMs?: number;
-  /** On a `historical_range_exceeded` plan refusal, the longest `end - start` allowed (ms). */
+  /** On a `historical_range_exceeded` plan refusal, the longest `end - start` the plan allows (ms). A route can have a lower limit. */
   maxRangeMs?: number;
   /** Suggested replacement time parameters, when the API sends them. */
   retryQuery?: RetryQuery;

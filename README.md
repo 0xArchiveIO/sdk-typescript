@@ -2757,9 +2757,9 @@ try {
 Some refusals also carry the following fields on `OxArchiveError`. Each is `undefined` when the API did not send it:
 
 - `minimumPlan`: the lowest plan that removes a Free limit.
-- `earliestStartMs`: the earliest start your history window allows (Unix ms).
+- `earliestStartMs`: the earliest start your history window allowed when the request was refused (Unix ms); leave some margin on a retry.
 - `latestEndMs`: the latest time Free serves (Unix ms).
-- `maxRangeMs`: the longest time range allowed in one request (ms).
+- `maxRangeMs`: the longest time range your plan allows in one request (ms); a route can have a lower limit.
 - `retryQuery`: time parameters to use in place of yours; drop any cursor.
 - `hint`: a suggestion sent with some `rate_limited` errors.
 - `dataCatalogUrl`: where to get a bulk export, sent with `hint`.

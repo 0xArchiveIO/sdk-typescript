@@ -24,9 +24,13 @@ const refusal = (code: number, errorCode: string, error: string, extra: Record<s
 });
 
 async function raised(body: ReturnType<typeof refusal>): Promise<OxArchiveError> {
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: body.code, json: async () => body }));
+  const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: body.code, json: async () => body });
+  vi.stubGlobal('fetch', fetchMock);
   const client = new OxArchive({ apiKey: '0xa_test', baseUrl: 'https://api.example.test' });
-  const error = await client.hyperliquid.orderbook.get('BTC').catch((e: unknown) => e);
+  const error = await client.hyperliquid.trades.list('BTC', { start: 1, end: 2 }).catch((e: unknown) => e);
+  const url = new URL(String(fetchMock.mock.calls[0][0]));
+  expect(url.pathname).toBe('/v1/hyperliquid/trades/BTC');
+  expect([url.searchParams.get('start'), url.searchParams.get('end')]).toEqual(['1', '2']);
   expect(error).toBeInstanceOf(OxArchiveError);
   expect((error as OxArchiveError).status).toBe(body.code);
   expect((error as OxArchiveError).message).toBe(body.error);
@@ -121,6 +125,17 @@ describe('refusal fields', () => {
       expect(typed(error)).toEqual({});
     },
   );
+
+  it.each(['timestamp', 'hour', 'at'])('single-time retry (%s)', async (key) => {
+    const retry = { [key]: 1_797_980_400_000 };
+    const error = await raised(refusal(403, 'forbidden', 'No.', { minimum_plan: 'build', retry_query: retry }));
+    expect(typed(error)).toEqual({ minimumPlan: 'build', retryQuery: retry });
+  });
+
+  it('latest end without a retry', async () => {
+    const error = await raised(refusal(403, 'forbidden', 'No.', { minimum_plan: 'build', latest_end_ms: 1_797_983_999_999 }));
+    expect(typed(error)).toEqual({ minimumPlan: 'build', latestEndMs: 1_797_983_999_999 });
+  });
 
   it('ignores unknown retry_query keys', async () => {
     const error = await raised(refusal(403, 'forbidden', 'No.', { retry_query: { hour: 3_600_000, new: 'x' } }));
