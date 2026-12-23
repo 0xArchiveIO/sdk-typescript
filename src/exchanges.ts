@@ -766,7 +766,8 @@ export class Hip4Client {
  *   4h, 1d, and 1w; maximum limit 1000. The API returns numeric-string
  *   cursors; preserve and resend them unchanged.
  * - Trades: from 2025-03-22 10:50:22 UTC.
- * - Order book, L4 diffs, L4 orders, TWAP statuses: from 2026-05-05.
+ * - Order events and L4 diffs: from 2026-03-10 22:00 UTC over REST.
+ * - Order book, L4 book, TWAP statuses: from 2026-05-05 (PURR-USDC L4 book from 2026-03-11).
  *   TWAP statuses are served over REST only.
  *
  * @example
@@ -803,7 +804,7 @@ export class SpotClient {
    */
   public readonly candles: CandlesResource;
 
-  /** Order lifecycle history (live from 2026-05-05). Spot serves order history only. */
+  /** Order lifecycle history (from 2026-03-10 22:00 UTC). Spot serves order history only. */
   public readonly orders: OrderHistoryResource;
 
   /** L4 order book: snapshots, diffs, and checkpoint history. */
