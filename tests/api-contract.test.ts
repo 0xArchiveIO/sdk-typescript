@@ -464,6 +464,31 @@ describe('Lighter replay rows in the live shapes', () => {
 describe('errors carry the stable error code', () => {
   afterEach(() => vi.unstubAllGlobals());
 
+  it('handles missing credentials without redirecting invalid keys', async () => {
+    const body = {
+      "success": false,
+      "code": 401,
+      "error_code": "unauthorized",
+      "error": "Missing authentication credentials. Provide X-API-Key header or Bearer token. Use your existing key, or sign up free without a card. Free includes most datasets and up to 30 days of history. Today and live streams are included for the first 30 account days; after that they require Build or higher.",
+      "reason": "missing_credentials",
+      "signup_url": "https://0xarchive.io/signup",
+      "docs_url": "https://docs.0xarchive.io/authentication",
+      "request_id": "c4fcb5bf-329c-4dd0-acd4-8276c2e641b6"
+    };
+    stubFetch(reply(body, 401), reply({ ...body, docs_url: 'https://example.test/auth' }, 401),
+      reply({ error_code: 'unauthorized', error: 'Invalid key' }, 401));
+    const request = () => client().hyperliquid.orderbook.get('BTC');
+    const error = await request().catch((e: unknown) => e) as OxArchiveError;
+    expect(error).toBeInstanceOf(OxArchiveError);
+    expect(error).toMatchObject({ status: 401, errorCode: 'unauthorized', reason: body.reason,
+      signupUrl: body.signup_url, docsUrl: body.docs_url, requestId: body.request_id });
+    expect(error.body?.error).toBe(body.error);
+    expect(error.message).toBe('No API key provided. Use your existing key or get a free key without a card at https://0xarchive.io/signup. Docs: https://docs.0xarchive.io/authentication');
+    await expect(request()).rejects.toThrow('https://example.test/auth');
+    await expect(request()).rejects.toThrow(/^Invalid key$/);
+    expect(() => new OxArchive({ apiKey: '' })).toThrow(error.message);
+  });
+
   it('exports the public code set as a typed list', () => {
     expect(ERROR_CODES).toEqual([
       'invalid_parameter',

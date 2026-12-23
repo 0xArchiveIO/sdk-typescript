@@ -4913,6 +4913,12 @@ export interface ApiError {
   errorCode?: ErrorCode | (string & {});
   /** Human-readable message. */
   error: string;
+  /** Why the request was refused, on some refusals. `missing_credentials` means it carried no API key. */
+  reason?: string;
+  /** With `missing_credentials`, where to get a free key. */
+  signupUrl?: string;
+  /** With `missing_credentials`, how to send the key. */
+  docsUrl?: string;
   /** Request id to quote to support. Surfaced as `OxArchiveError.requestId`. */
   requestId?: string;
   /** The request parameter the error is about, when there is one. */
@@ -5036,6 +5042,12 @@ export class OxArchiveError extends Error {
   hint?: string;
   /** Sent with `hint`: the Data Catalog, for bulk exports. */
   dataCatalogUrl?: string;
+  /** Why the request was refused, on some refusals. `missing_credentials` means it carried no API key. */
+  reason?: string;
+  /** With `missing_credentials`, where to get a free key. */
+  signupUrl?: string;
+  /** With `missing_credentials`, how to send the key. */
+  docsUrl?: string;
 
   constructor(
     message: string,
@@ -5066,6 +5078,9 @@ export class OxArchiveError extends Error {
       this.retryQuery = retryQueryField(details.body.retryQuery);
       this.hint = stringField(details.body.hint);
       this.dataCatalogUrl = stringField(details.body.dataCatalogUrl);
+      this.reason = stringField(details.body.reason);
+      this.signupUrl = stringField(details.body.signupUrl);
+      this.docsUrl = stringField(details.body.docsUrl);
     }
   }
 

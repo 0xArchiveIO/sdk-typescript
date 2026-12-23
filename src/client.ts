@@ -1,6 +1,6 @@
 import type { z } from 'zod';
 import type { ApiResponse, Capability, ClientOptions } from './types';
-import { HttpClient } from './http';
+import { HttpClient, missingKeyMessage } from './http';
 import { CapabilitiesResponseSchema } from './schemas';
 import { HyperliquidClient, LighterClient, RhLighterClient, SpotClient } from './exchanges';
 import {
@@ -186,7 +186,7 @@ export class OxArchive {
    */
   constructor(options: ClientOptions) {
     if (!options.apiKey) {
-      throw new Error('API key is required. Get one at https://0xarchive.io/signup');
+      throw new Error(missingKeyMessage());
     }
 
     this.http = new HttpClient({
