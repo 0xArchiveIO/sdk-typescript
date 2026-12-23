@@ -5022,8 +5022,8 @@ export class OxArchiveError extends Error {
   minimumPlan?: string;
   /**
    * On a `historical_depth_exceeded` refusal, the earliest `start` allowed when
-   * the request was refused (Unix ms). The window keeps moving, so retry with
-   * some margin.
+   * the request was refused (Unix ms). The window keeps moving, so add a
+   * minute before retrying.
    */
   earliestStartMs?: number;
   /** On a Free refusal for today's data, the latest time Free serves (Unix ms). */
