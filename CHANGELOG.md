@@ -7,6 +7,12 @@ semantic versioning.
 
 ## Unreleased
 
+### Added
+- Typed fields on `OxArchiveError` for refused requests: `minimumPlan`,
+  `earliestStartMs`, `latestEndMs`, `maxRangeMs`, `retryQuery` (`RetryQuery`),
+  and on rate limits `hint` and `dataCatalogUrl`. Each is `undefined` when the
+  API does not send it.
+
 ## 1.24.0 (2026-12-21)
 
 Request identification for Node.js, and a charts example.

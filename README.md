@@ -2754,6 +2754,16 @@ try {
 }
 ```
 
+Some refusals also carry the following fields on `OxArchiveError`. Each is `undefined` when the API did not send it:
+
+- `minimumPlan`: the lowest plan that removes a Free limit.
+- `earliestStartMs`: the earliest start your history window allowed when the request was refused (Unix ms); retry with it within a few minutes and do not store it.
+- `latestEndMs`: the latest time Free serves (Unix ms).
+- `maxRangeMs`: the longest time range your plan allows in one request (ms); a route can have a lower limit.
+- `retryQuery`: time parameters to use in place of yours; drop any cursor.
+- `hint`: a suggestion sent with some `rate_limited` errors.
+- `dataCatalogUrl`: where to get a bulk export, sent with `hint`.
+
 `errorCode` is typed as `ErrorCode | string`, because a route can also send its own code, such as `snapshot_advanced` from a positions cursor whose snapshot was replaced. Errors raised before a response arrives (a timeout, a network failure) have no `errorCode`.
 
 WebSocket `{"type":"error"}` messages carry the same codes; see [WebSocket errors](#websocket-errors).

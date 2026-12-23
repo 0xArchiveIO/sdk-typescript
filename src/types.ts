@@ -4939,6 +4939,38 @@ export interface ApiError {
   upgradeUrl?: string;
 }
 
+/**
+ * Replacement time parameters suggested by a refused Free request, all Unix
+ * milliseconds. Use them in place of the request's time parameters and drop
+ * any pagination cursor; keep the other parameters.
+ */
+export interface RetryQuery {
+  start?: number;
+  end?: number;
+  timestamp?: number;
+  hour?: number;
+  at?: number;
+}
+
+const stringField = (value: unknown): string | undefined =>
+  typeof value === 'string' && value ? value : undefined;
+
+const integerField = (value: unknown): number | undefined =>
+  Number.isSafeInteger(value) ? (value as number) : undefined;
+
+/** `undefined` unless every time value sent is an integer: half a retry is worse than none. */
+function retryQueryField(value: unknown): RetryQuery | undefined {
+  if (!value || typeof value !== 'object') return undefined;
+  const query: RetryQuery = {};
+  for (const key of ['start', 'end', 'timestamp', 'hour', 'at'] as const) {
+    const time = (value as Record<string, unknown>)[key];
+    if (time === undefined) continue;
+    if (!Number.isSafeInteger(time)) return undefined;
+    query[key] = time as number;
+  }
+  return Object.keys(query).length > 0 ? query : undefined;
+}
+
 /** Extra fields an {@link OxArchiveError} can carry. */
 export interface OxArchiveErrorDetails {
   /** The request parameter the error is about (`param`). */
@@ -4986,6 +5018,24 @@ export class OxArchiveError extends Error {
   validValues?: string[];
   /** The whole error body as the SDK read it, for fields not surfaced above. */
   body?: Record<string, unknown>;
+  /** On a refused Free request, the lowest plan that removes the limit, for example `build`. */
+  minimumPlan?: string;
+  /**
+   * On a `historical_depth_exceeded` refusal, the earliest `start` allowed when
+   * the request was refused (Unix ms). The window keeps moving, so retry
+   * with it within a few minutes and do not store it.
+   */
+  earliestStartMs?: number;
+  /** On a Free refusal for today's data, the latest time Free serves (Unix ms). */
+  latestEndMs?: number;
+  /** On a `historical_range_exceeded` plan refusal, the longest `end - start` the plan allows (ms). A route can have a lower limit. */
+  maxRangeMs?: number;
+  /** Suggested replacement time parameters, when the API sends them. */
+  retryQuery?: RetryQuery;
+  /** On some `rate_limited` refusals, a suggestion from the API. */
+  hint?: string;
+  /** Sent with `hint`: the Data Catalog, for bulk exports. */
+  dataCatalogUrl?: string;
 
   constructor(
     message: string,
@@ -5009,6 +5059,13 @@ export class OxArchiveError extends Error {
     }
     if (details?.body !== undefined) {
       this.body = details.body;
+      this.minimumPlan = stringField(details.body.minimumPlan);
+      this.earliestStartMs = integerField(details.body.earliestStartMs);
+      this.latestEndMs = integerField(details.body.latestEndMs);
+      this.maxRangeMs = integerField(details.body.maxRangeMs);
+      this.retryQuery = retryQueryField(details.body.retryQuery);
+      this.hint = stringField(details.body.hint);
+      this.dataCatalogUrl = stringField(details.body.dataCatalogUrl);
     }
   }
 
