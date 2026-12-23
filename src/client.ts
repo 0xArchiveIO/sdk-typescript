@@ -29,7 +29,8 @@ const DEFAULT_TIMEOUT = 30000;
  *   - `client.hyperliquid.hip3` - Hyperliquid HIP-3 builder perps under the Hyperliquid namespace
  *   - `client.hyperliquid.hip4` - Hyperliquid HIP-4 outcome markets
  * - `client.spot` - Hyperliquid Spot (candles from 2025-03-22 10:50 UTC;
- *   trades from 2025-03-22 10:50:22 UTC; order book, L4 and TWAP from 2026-05-05)
+ *   trades from 2025-03-22 10:50:22 UTC; order events and L4 diffs from 2026-03-10;
+ *   order book, L4 book and TWAP from 2026-05-05)
  * - `client.lighter` - Lighter, mainnet deployment
  * - `client.rhLighter` - Lighter, Robinhood Chain deployment (USDG-quoted)
  *
@@ -110,8 +111,8 @@ export class OxArchive {
 
   /**
    * Hyperliquid Spot exchange data. Candle history is served from
-   * 2025-03-22 10:50 UTC and trades from 2025-03-22 10:50:22 UTC; order book,
-   * L4, and TWAP statuses from 2026-05-05. Symbols are dashed
+   * 2025-03-22 10:50 UTC and trades from 2025-03-22 10:50:22 UTC; order
+   * events and L4 diffs from 2026-03-10; order book, L4 book, and TWAP statuses from 2026-05-05. Symbols are dashed
    * canonical (e.g. `HYPE-USDC`).
    */
   public readonly spot: SpotClient;
