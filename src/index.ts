@@ -928,6 +928,7 @@ export type {
   ApiError,
   OxArchiveErrorDetails,
   PlanRequiredErrorDetails,
+  RetryQuery,
 } from './types';
 
 export { OxArchiveError, PlanRequiredError } from './types';
