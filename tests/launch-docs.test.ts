@@ -18,7 +18,7 @@ describe('1.24.0 release surface', () => {
 
   it('carries one aligned version', () => {
     expect(pkg.version).toBe('1.24.0');
-    expect(changelog.indexOf('## 1.24.0 (2026-12-21)')).toBeGreaterThan(changelog.indexOf('## Unreleased'));
+    expect(changelog.indexOf('## 1.24.0 (2026-12-24)')).toBeGreaterThan(changelog.indexOf('## Unreleased'));
     expect(changelog.indexOf('## 1.24.0')).toBeLessThan(changelog.indexOf('## 1.23.0'));
   });
 

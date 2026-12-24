@@ -7,21 +7,10 @@ semantic versioning.
 
 ## Unreleased
 
-### Added
-- Typed fields on `OxArchiveError` for refused requests: `minimumPlan`,
-  `earliestStartMs`, `latestEndMs`, `maxRangeMs`, `retryQuery` (`RetryQuery`),
-  and on rate limits `hint` and `dataCatalogUrl`. Each is `undefined` when the
-  API does not send it.
-- `reason` on `OxArchiveError`, and `signupUrl` and `docsUrl` when a request
-  was sent without an API key.
+## 1.24.0 (2026-12-24)
 
-### Changed
-- The missing-key message now says to use your existing key or get a free key
-  without a card, with signup and docs links.
-
-## 1.24.0 (2026-12-21)
-
-Request identification for Node.js, and a charts example.
+Request identification for Node.js, typed details on refused requests, and a
+charts example.
 
 ### Added
 - In Node.js, REST requests send a `User-Agent` with the SDK version, the
@@ -34,6 +23,16 @@ Request identification for Node.js, and a charts example.
   of its environment marker; set `DO_NOT_TRACK=1` or
   `OXARCHIVE_NO_AGENT_DETECT=1` to leave it out. `ClientOptions` gains
   `integration` and `userAgent`.
+- Typed fields on `OxArchiveError` for refused requests: `minimumPlan`,
+  `earliestStartMs`, `latestEndMs`, `maxRangeMs`, `retryQuery` (`RetryQuery`),
+  and on rate limits `hint` and `dataCatalogUrl`. Each is `undefined` when the
+  API does not send it.
+- `reason` on `OxArchiveError`, and `signupUrl` and `docsUrl` when a request
+  was sent without an API key.
+
+### Changed
+- The missing-key message now says to use your existing key or get a free key
+  without a card, with signup and docs links.
 
 ### Examples
 - `examples/exchange-safe-charts.ts`: yesterday's hourly BTC candles and
