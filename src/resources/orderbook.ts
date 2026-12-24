@@ -11,10 +11,22 @@ import { OrderBookResponseSchema, OrderBookArrayResponseSchema } from '../schema
 import { toUnixMs } from '../time';
 import {
   OrderBookReconstructor,
+  byApiOrder,
   type TickData,
   type ReconstructedOrderBook,
   type ReconstructOptions,
 } from '../orderbook-reconstructor';
+
+const NO_TICK_DATA =
+  'Tick-level orderbook data was not returned for this request. ' +
+  'Check the symbol and time range, or use a different granularity.';
+
+interface TickPage {
+  checkpoint?: OrderBook | null;
+  deltas?: OrderbookDelta[];
+  nextCursor?: string | null;
+  nextCursorSeq?: number | null;
+}
 
 /**
  * Parameters for tick-level orderbook history
@@ -157,13 +169,22 @@ export class OrderBookResource {
     symbol: string,
     params: TickHistoryParams
   ): Promise<TickData> {
+    const tickData = await this.tickPage(symbol, params);
+    if (!tickData.checkpoint || !tickData.deltas) {
+      throw new Error(NO_TICK_DATA);
+    }
+
+    return {
+      checkpoint: tickData.checkpoint,
+      deltas: tickData.deltas,
+    };
+  }
+
+  /** One page of tick data, with the server's position for the next one. */
+  private async tickPage(symbol: string, params: object): Promise<TickPage> {
     const response = await this.http.get<{
       success: boolean;
-      data?: {
-        checkpoint?: OrderBook;
-        deltas?: OrderbookDelta[];
-      };
-      granularity?: string;
+      data?: TickPage;
       error?: string;
       message?: string;
     }>(
@@ -173,20 +194,10 @@ export class OrderBookResource {
         granularity: 'tick',
       } as Record<string, unknown>
     );
-
-    // Check if tick-level data was returned (nested inside data wrapper)
-    const tickData = response.data;
-    if (!tickData?.checkpoint || !tickData?.deltas) {
-      const errorMsg = response.error || response.message ||
-        'Tick-level orderbook data was not returned for this request. ' +
-        'Check the symbol and time range, or use a different granularity.';
-      throw new Error(errorMsg);
+    if (!response.data) {
+      throw new Error(response.error || response.message || NO_TICK_DATA);
     }
-
-    return {
-      checkpoint: tickData.checkpoint,
-      deltas: tickData.deltas,
-    };
+    return response.data;
   }
 
   /**
@@ -227,9 +238,14 @@ export class OrderBookResource {
     params: TickHistoryParams,
     options: ReconstructOptions = {}
   ): Promise<ReconstructedOrderBook[]> {
-    const tickData = await this.historyTick(symbol, params);
+    // `depth` trims the output, not the checkpoint the book is built from.
+    const { depth, ...range } = params;
+    const tickData = await this.historyTick(symbol, range);
     const reconstructor = new OrderBookReconstructor();
-    return reconstructor.reconstructAll(tickData.checkpoint, tickData.deltas, options);
+    return reconstructor.reconstructAll(tickData.checkpoint, tickData.deltas, {
+      ...options,
+      depth: options.depth ?? depth,
+    });
   }
 
   /**
@@ -249,12 +265,6 @@ export class OrderBookResource {
    * for (const snapshot of reconstructor.iterate(tickData.checkpoint, tickData.deltas)) {
    *   // Process each snapshot
    *   if (someCondition(snapshot)) break; // Early exit if needed
-   * }
-   *
-   * // Check for gaps
-   * const gaps = OrderBookReconstructor.detectGaps(tickData.deltas);
-   * if (gaps.length > 0) {
-   *   console.warn('Sequence gaps detected:', gaps);
    * }
    * ```
    */
@@ -276,9 +286,9 @@ export class OrderBookResource {
    *
    * @example
    * ```typescript
-   * // Process 24 hours of tick data with automatic pagination
+   * // Process one minute of tick data with automatic pagination
    * for await (const snapshot of client.lighter.orderbook.iterateTickHistory('BTC', {
-   *   start: Date.now() - 86400000,
+   *   start: Date.now() - 60000,
    *   end: Date.now()
    * })) {
    *   console.log(snapshot.timestamp, 'Mid:', snapshot.midPrice);
@@ -300,48 +310,47 @@ export class OrderBookResource {
     const startTs = toUnixMs(params.start, 'start');
     const endTs = toUnixMs(params.end, 'end');
 
-    let cursor = startTs;
-    const reconstructor = new OrderBookReconstructor();
-    const MAX_DELTAS_PER_PAGE = 1000;
-    let isFirstPage = true;
+    if (startTs >= endTs) return;
 
-    while (cursor < endTs) {
-      const tickData = await this.historyTick(symbol, {
-        start: cursor,
+    // Trims the output only. Sent to the API, it would trim the checkpoint the
+    // book is built from.
+    const levels = depth ?? params.depth;
+
+    const book = new OrderBookReconstructor();
+    let position: { cursor?: string; cursorSeq?: number } = {};
+
+    for (;;) {
+      const page = await this.tickPage(symbol, {
+        start: startTs,
         end: endTs,
-        depth: params.depth,
+        limit: 1000,
+        cursor: position.cursor,
+        cursor_seq: position.cursorSeq,
       });
 
-      if (tickData.deltas.length === 0) {
-        // No deltas - yield checkpoint only on first page if no data
-        if (isFirstPage) {
-          reconstructor.initialize(tickData.checkpoint);
-          yield reconstructor.getSnapshot(depth);
-        }
-        break;
+      // The first page opens at a checkpoint. Later pages carry deltas only,
+      // which continue the running book.
+      if (position.cursor === undefined) {
+        if (!page.checkpoint) throw new Error(NO_TICK_DATA);
+        book.initialize(page.checkpoint);
+        yield book.getSnapshot(levels);
       }
 
-      // Yield each reconstructed snapshot
-      // Skip initial checkpoint on subsequent pages to avoid duplicates
-      let skipFirst = !isFirstPage;
-      for (const snapshot of reconstructor.iterate(tickData.checkpoint, tickData.deltas, { depth })) {
-        if (skipFirst) {
-          skipFirst = false;
-          continue;
-        }
-        yield snapshot;
+      const deltas = page.deltas ?? [];
+      for (const delta of [...deltas].sort(byApiOrder)) {
+        book.applyDelta(delta);
+        yield book.getSnapshot(levels);
       }
 
-      isFirstPage = false;
-
-      // Move cursor past the last delta
-      const lastDelta = tickData.deltas[tickData.deltas.length - 1];
-      cursor = lastDelta.timestamp + 1;
-
-      // If we got fewer than max deltas, we've reached the end
-      if (tickData.deltas.length < MAX_DELTAS_PER_PAGE) {
-        break;
+      const { nextCursor, nextCursorSeq } = page;
+      if (
+        deltas.length === 0 ||
+        nextCursor == null ||
+        (nextCursor === position.cursor && nextCursorSeq === position.cursorSeq)
+      ) {
+        return;
       }
+      position = { cursor: nextCursor, cursorSeq: nextCursorSeq ?? undefined };
     }
   }
 }

@@ -59,6 +59,10 @@ export interface ReconstructOptions {
   emitAll?: boolean;
 }
 
+/** The API's order. `sequence` alone is not enough: it can restart. */
+export const byApiOrder = (a: OrderbookDelta, b: OrderbookDelta): number =>
+  a.timestamp - b.timestamp || a.sequence - b.sequence;
+
 /**
  * Orderbook Reconstructor
  *
@@ -195,8 +199,7 @@ export class OrderBookReconstructor {
 
     this.initialize(checkpoint);
 
-    // Sort deltas by sequence to ensure correct order
-    const sortedDeltas = [...deltas].sort((a, b) => a.sequence - b.sequence);
+    const sortedDeltas = [...deltas].sort(byApiOrder);
 
     if (emitAll) {
       // Emit initial state
@@ -239,8 +242,7 @@ export class OrderBookReconstructor {
     // Yield initial state
     yield this.getSnapshot(depth);
 
-    // Sort deltas by sequence
-    const sortedDeltas = [...deltas].sort((a, b) => a.sequence - b.sequence);
+    const sortedDeltas = [...deltas].sort(byApiOrder);
 
     for (const delta of sortedDeltas) {
       this.applyDelta(delta);
@@ -264,8 +266,7 @@ export class OrderBookReconstructor {
   ): ReconstructedOrderBook {
     this.initialize(checkpoint);
 
-    // Sort and apply all deltas
-    const sortedDeltas = [...deltas].sort((a, b) => a.sequence - b.sequence);
+    const sortedDeltas = [...deltas].sort(byApiOrder);
     for (const delta of sortedDeltas) {
       this.applyDelta(delta);
     }
@@ -274,11 +275,12 @@ export class OrderBookReconstructor {
   }
 
   /**
-   * Check for sequence gaps in deltas.
-   * Returns array of missing sequence numbers.
+   * List the jumps between consecutive sequence numbers.
+   * Sequence numbers are not consecutive within one market, so a jump does
+   * not mean an update is missing.
    *
    * @param deltas - Array of delta updates
-   * @returns Array of [expectedSeq, actualSeq] tuples where gaps exist
+   * @returns Array of [expectedSeq, actualSeq] tuples, one per jump
    */
   static detectGaps(deltas: OrderbookDelta[]): Array<[number, number]> {
     if (deltas.length < 2) return [];

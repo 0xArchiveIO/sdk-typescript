@@ -7,6 +7,21 @@ semantic versioning.
 
 ## Unreleased
 
+### Fixed
+- `iterateTickHistory` reads the whole requested range. It stopped after the
+  first 100 updates without an error. It now asks for 1,000 updates a page and
+  continues from the API's cursor, so updates that share a millisecond at a
+  page boundary are kept.
+- Books rebuilt with a `depth` limit are correct. The limit also trimmed the
+  book they were rebuilt from, so levels that later moved into range were
+  missing. It now trims only the books returned.
+- `OrderBookReconstructor` applies Lighter tick deltas in `(timestamp,
+  sequence)` order, the order the API returns them. It sorted by `sequence`
+  alone, which can restart from a low value, so a book rebuilt across a
+  restart could hold wrong prices and sizes.
+- `detectGaps` is documented as listing sequence jumps, which are normal
+  within one market. The README no longer presents them as missing data.
+
 ## 1.24.0 (2026-12-24)
 
 Request identification for Node.js, typed details on refused requests, and a

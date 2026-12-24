@@ -306,7 +306,7 @@ console.log(`Deltas: ${tickData.deltas.length} updates`);
 // Option 3: Auto-paginating iterator (recommended for large time ranges)
 // Automatically handles pagination, fetching up to 1,000 deltas per request
 for await (const snapshot of client.lighter.orderbook.iterateTickHistory('BTC', {
-  start: Date.now() - 86400000, // 24 hours of data
+  start: Date.now() - 60000, // one minute of data
   end: Date.now()
 })) {
   console.log(snapshot.timestamp, 'Mid:', snapshot.midPrice);
@@ -322,12 +322,6 @@ for (const snapshot of reconstructor.iterate(tickData.checkpoint, tickData.delta
 
 // Option 5: Get only final state (most efficient)
 const final = reconstructor.reconstructFinal(tickData.checkpoint, tickData.deltas);
-
-// Check for sequence gaps
-const gaps = OrderBookReconstructor.detectGaps(tickData.deltas);
-if (gaps.length > 0) {
-  console.warn('Sequence gaps detected:', gaps);
-}
 ```
 
 **Methods:**
