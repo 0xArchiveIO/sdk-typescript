@@ -7,6 +7,10 @@ semantic versioning.
 
 ## Unreleased
 
+## 1.24.1 (2026-12-24)
+
+Fixes for Lighter order books rebuilt from tick history.
+
 ### Fixed
 - `iterateTickHistory` reads the whole requested range. It stopped after the
   first 100 updates without an error. It now asks for 1,000 updates a page and
