@@ -118,6 +118,12 @@ export function unwrapEnvelope<T>(body: unknown): T {
   return body as T;
 }
 
+export function missingKeyMessage(signupUrl?: string, docsUrl?: string): string {
+  const signup = signupUrl || 'https://0xarchive.io/signup';
+  const docs = docsUrl || 'https://docs.0xarchive.io/authentication';
+  return `No API key provided. Use your existing key or get a free key without a card at ${signup}. Docs: ${docs}`;
+}
+
 /**
  * Build the error for a non-2xx response from its (camelCased) body.
  *
@@ -149,7 +155,11 @@ export function errorFromResponse(status: number, body: unknown): OxArchiveError
       upgradeUrl: typeof error.upgradeUrl === 'string' ? error.upgradeUrl : undefined,
     });
   }
-  return new OxArchiveError(message, status, requestIdOf(body), errorCode, details);
+  const result = new OxArchiveError(message, status, requestIdOf(body), errorCode, details);
+  if (status === 401 && result.reason === 'missing_credentials') {
+    result.message = missingKeyMessage(result.signupUrl, result.docsUrl);
+  }
+  return result;
 }
 
 /**

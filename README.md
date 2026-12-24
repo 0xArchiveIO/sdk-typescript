@@ -2763,6 +2763,7 @@ Some refusals also carry the following fields on `OxArchiveError`. Each is `unde
 - `retryQuery`: time parameters to use in place of yours; drop any cursor.
 - `hint`: a suggestion sent with some `rate_limited` errors.
 - `dataCatalogUrl`: where to get a bulk export, sent with `hint`.
+- `reason`: why the request was refused. `missing_credentials` means it was sent without an API key; `signupUrl` and `docsUrl` then say where to get a free one and how to send it.
 
 `errorCode` is typed as `ErrorCode | string`, because a route can also send its own code, such as `snapshot_advanced` from a positions cursor whose snapshot was replaced. Errors raised before a response arrives (a timeout, a network failure) have no `errorCode`.
 

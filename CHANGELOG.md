@@ -12,6 +12,12 @@ semantic versioning.
   `earliestStartMs`, `latestEndMs`, `maxRangeMs`, `retryQuery` (`RetryQuery`),
   and on rate limits `hint` and `dataCatalogUrl`. Each is `undefined` when the
   API does not send it.
+- `reason` on `OxArchiveError`, and `signupUrl` and `docsUrl` when a request
+  was sent without an API key.
+
+### Changed
+- The missing-key message now says to use your existing key or get a free key
+  without a card, with signup and docs links.
 
 ## 1.24.0 (2026-12-21)
 
