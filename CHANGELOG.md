@@ -7,6 +7,10 @@ semantic versioning.
 
 ## Unreleased
 
+### Added
+
+- Wallet P&L and performance on Hyperliquid, HIP-3, Lighter and Lighter on Robinhood Chain, wallet fills on Hyperliquid and HIP-3, and wallet transfers with totals on Hyperliquid.
+
 ## 1.24.1 (2026-12-24)
 
 Fixes for Lighter order books rebuilt from tick history.

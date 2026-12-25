@@ -3,6 +3,7 @@ import type {
   ApiResponse,
   CursorResponse,
   CoinFreshness,
+  Hip3WalletPerformanceParams,
   Hip4ListQuestionsParams,
   Hip4Question,
   SpotFreshness,
@@ -39,9 +40,11 @@ import {
   Hip3PositionsResource,
   LighterPositionsResource,
   LighterAccountsResource,
+  LighterPerformanceResource,
   CvdResource,
   Hip3OracleResource,
   Hip4QuestionsResource,
+  HyperliquidWalletsResource,
   WalletsResource,
   TradeIntentResource,
   UsdcFlowsResource,
@@ -138,7 +141,7 @@ export class HyperliquidClient {
   /**
    * Wallet classification: precomputed daily behavioral metrics per wallet
    */
-  public readonly wallets: WalletsResource;
+  public readonly wallets: HyperliquidWalletsResource;
 
   /**
    * Trade intent: each bucket's USD volume by why it traded (new positions,
@@ -205,7 +208,7 @@ export class HyperliquidClient {
     this.l2Orderbook = new L2OrderBookResource(http, basePath);
     this.positions = new HyperliquidPositionsResource(http, basePath);
     this.cvd = new CvdResource(http, basePath);
-    this.wallets = new WalletsResource(http, basePath);
+    this.wallets = new HyperliquidWalletsResource(http, basePath);
     this.breadth = new Hip3BreadthResource(http, basePath);
     this.tradeIntent = new TradeIntentResource(http, basePath);
     this.usdcFlows = new UsdcFlowsResource(http, basePath);
@@ -350,7 +353,7 @@ export class Hip3Client {
   /**
    * Wallet classification: precomputed daily behavioral metrics per wallet
    */
-  public readonly wallets: WalletsResource;
+  public readonly wallets: WalletsResource<Hip3WalletPerformanceParams>;
 
   /**
    * Trade intent: each bucket's USD volume by why it traded, market makers
@@ -403,7 +406,7 @@ export class Hip3Client {
     this.positions = new Hip3PositionsResource(http, basePath);
     this.cvd = new CvdResource(http, basePath, coinTransform);
     this.oracle = new Hip3OracleResource(http, basePath);
-    this.wallets = new WalletsResource(http, basePath);
+    this.wallets = new WalletsResource<Hip3WalletPerformanceParams>(http, basePath);
     this.tradeIntent = new TradeIntentResource(http, basePath, coinTransform);
     this.breadthMa = new BreadthMaResource(http, basePath);
     this.positioning = new PositioningResource(http, basePath);
@@ -1022,7 +1025,11 @@ export class LighterClient extends LighterDeploymentClient {
  * ```
  */
 export class RhLighterClient extends LighterDeploymentClient {
+  /** Account P&L and performance by account index. */
+  public readonly accounts: LighterPerformanceResource;
+
   constructor(http: HttpClient) {
     super(http, '/v1/rh-lighter');
+    this.accounts = new LighterPerformanceResource(http, '/v1/rh-lighter');
   }
 }

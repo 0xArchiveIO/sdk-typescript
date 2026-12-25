@@ -803,6 +803,110 @@ export const MarketPositionSchema = z.object({
   quality: z.string(),
 });
 
+export const WalletPnlPointSchema = z.object({
+  timestamp: z.string(),
+  realizedPnlUsd: z.string(),
+  feesUsd: z.string(),
+  builderFeesUsd: z.string(),
+  fundingUsd: z.string().nullable(),
+  netPnlUsd: z.string(),
+  cumulativeNetPnlUsd: z.string(),
+  volumeUsd: z.string(),
+  fills: z.number().int(),
+  closingFills: z.number().int(),
+  winningCloses: z.number().int(),
+  liquidations: z.number().int(),
+});
+
+export const WalletPnlDaySchema = z.object({
+  date: z.string(),
+  netPnlUsd: z.string(),
+});
+
+export const WalletPerformanceSchema = z.object({
+  windowStart: z.string(),
+  windowEnd: z.string(),
+  realizedPnlUsd: z.string(),
+  feesUsd: z.string(),
+  builderFeesUsd: z.string(),
+  fundingUsd: z.string().nullable(),
+  netPnlUsd: z.string(),
+  volumeUsd: z.string(),
+  returnOnVolume: z.string().nullable(),
+  fills: z.number().int(),
+  closingFills: z.number().int(),
+  winningCloses: z.number().int(),
+  winRate: z.string().nullable(),
+  liquidations: z.number().int(),
+  activeDays: z.number().int(),
+  bestDay: WalletPnlDaySchema.nullable(),
+  worstDay: WalletPnlDaySchema.nullable(),
+  maxDrawdownUsd: z.string(),
+  dailyPnlSharpe: z.string().nullable(),
+  firstTradeAt: z.string().nullable(),
+  lastTradeAt: z.string().nullable(),
+});
+
+export const WalletFillSchema = z.object({
+  timestamp: z.string(),
+  tradeId: z.number().int(),
+  symbol: z.string(),
+  side: z.enum(['buy', 'sell']),
+  price: z.string().nullable(),
+  size: z.string().nullable(),
+  notionalUsd: z.string().nullable(),
+  direction: z.string().nullable(),
+  taker: z.boolean(),
+  closedPnl: z.string().nullable(),
+  fee: z.string().nullable(),
+  feeToken: z.string().nullable(),
+  startPosition: z.string().nullable(),
+  liquidation: z.boolean(),
+  orderId: z.number().int(),
+  txHash: z.string().nullable(),
+});
+
+export const WalletTransferSchema = z.object({
+  id: z.string(),
+  timestamp: z.string(),
+  type: z.string(),
+  direction: z.enum(['in', 'out', 'internal', 'other']),
+  counterparty: z.string().optional(),
+  token: z.string().nullable(),
+  amount: z.string().nullable(),
+  usdValue: z.string().nullable(),
+  fee: z.string().nullable(),
+  feeToken: z.string().nullable(),
+  txHash: z.string(),
+});
+
+export const WalletTransferTypeTotalSchema = z.object({
+  type: z.string(),
+  direction: z.enum(['in', 'out', 'internal', 'other']),
+  events: z.number().int(),
+  usdValue: z.string(),
+  feesUsd: z.string(),
+});
+
+export const WalletTransferSummarySchema = z.object({
+  windowStart: z.string(),
+  windowEnd: z.string(),
+  depositsUsd: z.string(),
+  withdrawalsUsd: z.string(),
+  transfersInUsd: z.string(),
+  transfersOutUsd: z.string(),
+  netFlowUsd: z.string(),
+  feesUsd: z.string(),
+  events: z.number().int(),
+  byType: z.array(WalletTransferTypeTotalSchema),
+});
+
+export const WalletPnlPointArrayResponseSchema = ApiResponseSchema(z.array(WalletPnlPointSchema));
+export const WalletPerformanceResponseSchema = ApiResponseSchema(WalletPerformanceSchema);
+export const WalletFillArrayResponseSchema = ApiResponseSchema(z.array(WalletFillSchema));
+export const WalletTransferArrayResponseSchema = ApiResponseSchema(z.array(WalletTransferSchema));
+export const WalletTransferSummaryResponseSchema = ApiResponseSchema(WalletTransferSummarySchema);
+
 export const FundingPaymentSchema = z.object({
   timestamp: z.string(),
   symbol: z.string(),

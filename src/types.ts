@@ -1601,6 +1601,144 @@ export interface PositionsResponse<T> extends CursorResponse<T> {
  */
 export type PositionsTime = number | string | Date;
 
+export interface WalletPnlPoint {
+  timestamp: string;
+  realizedPnlUsd: string;
+  feesUsd: string;
+  /** Already included in feesUsd. Do not add the two. */
+  builderFeesUsd: string;
+  /** Null on both Lighter deployments, where funding is not recorded per account. */
+  fundingUsd: string | null;
+  netPnlUsd: string;
+  cumulativeNetPnlUsd: string;
+  volumeUsd: string;
+  fills: number;
+  closingFills: number;
+  winningCloses: number;
+  liquidations: number;
+}
+
+export interface WalletPnlDay {
+  date: string;
+  netPnlUsd: string;
+}
+
+export interface WalletPerformance {
+  windowStart: string;
+  windowEnd: string;
+  realizedPnlUsd: string;
+  feesUsd: string;
+  /** Already included in feesUsd. Do not add the two. */
+  builderFeesUsd: string;
+  /** Null on both Lighter deployments, where funding is not recorded per account. */
+  fundingUsd: string | null;
+  netPnlUsd: string;
+  volumeUsd: string;
+  returnOnVolume: string | null;
+  fills: number;
+  closingFills: number;
+  winningCloses: number;
+  winRate: string | null;
+  liquidations: number;
+  activeDays: number;
+  bestDay: WalletPnlDay | null;
+  worstDay: WalletPnlDay | null;
+  maxDrawdownUsd: string;
+  dailyPnlSharpe: string | null;
+  firstTradeAt: string | null;
+  lastTradeAt: string | null;
+}
+
+export interface WalletFill {
+  timestamp: string;
+  tradeId: number;
+  symbol: string;
+  side: 'buy' | 'sell';
+  price: string | null;
+  size: string | null;
+  notionalUsd: string | null;
+  direction: string | null;
+  taker: boolean;
+  closedPnl: string | null;
+  fee: string | null;
+  feeToken: string | null;
+  startPosition: string | null;
+  liquidation: boolean;
+  orderId: number;
+  txHash: string | null;
+}
+
+export interface WalletTransfer {
+  id: string;
+  timestamp: string;
+  type: string;
+  direction: 'in' | 'out' | 'internal' | 'other';
+  counterparty?: string;
+  token: string | null;
+  amount: string | null;
+  usdValue: string | null;
+  fee: string | null;
+  feeToken: string | null;
+  txHash: string;
+}
+
+export interface WalletTransferTypeTotal {
+  type: string;
+  direction: 'in' | 'out' | 'internal' | 'other';
+  events: number;
+  usdValue: string;
+  feesUsd: string;
+}
+
+export interface WalletTransferSummary {
+  windowStart: string;
+  windowEnd: string;
+  depositsUsd: string;
+  withdrawalsUsd: string;
+  transfersInUsd: string;
+  transfersOutUsd: string;
+  netFlowUsd: string;
+  feesUsd: string;
+  events: number;
+  byType: WalletTransferTypeTotal[];
+}
+
+/** Optional inclusive start and exclusive end. Defaults to the last 30 days. */
+export interface WalletWindowParams {
+  start?: PositionsTime;
+  end?: PositionsTime;
+}
+
+export type WalletPnlInterval = '1h' | '4h' | '1d';
+
+export interface WalletPerformanceParams extends WalletWindowParams {
+  symbol?: string;
+}
+
+export interface WalletPnlParams extends WalletPerformanceParams {
+  interval?: WalletPnlInterval;
+}
+
+export interface WalletFillsParams extends WalletPerformanceParams {
+  limit?: number;
+  cursor?: string;
+}
+
+export interface Hip3WalletPerformanceParams extends WalletPerformanceParams {
+  /** Restrict to one dex. A `dex:COIN` symbol must agree with it. */
+  dex?: string;
+}
+
+export type Hip3WalletPnlParams = WalletPnlParams & Hip3WalletPerformanceParams;
+export type Hip3WalletFillsParams = WalletFillsParams & Hip3WalletPerformanceParams;
+
+export interface WalletTransfersParams extends WalletWindowParams {
+  /** Ledger event type, for example `deposit`, `withdraw` or `send`. */
+  type?: string;
+  limit?: number;
+  cursor?: string;
+}
+
 /** Parameters for a wallet or account positions read. */
 export interface PositionsGetParams {
   /**

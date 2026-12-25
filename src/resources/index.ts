@@ -26,13 +26,14 @@ export {
   Hip3PositionsResource,
   LighterPositionsResource,
   LighterAccountsResource,
+  LighterPerformanceResource,
   type LighterAccountIndex,
 } from './positions';
 export { WebhooksResource } from './webhooks';
 export { CvdResource } from './cvd';
 export { Hip3OracleResource } from './hip3-oracle';
 export { Hip4QuestionsResource } from './hip4-questions';
-export { WalletsResource } from './wallets';
+export { HyperliquidWalletsResource, WalletsResource } from './wallets';
 export { SymbolsResource } from './symbols';
 export { TradeIntentResource, TRADE_INTENT_INTERVALS, TRADE_INTENT_MAX_LIMIT } from './trade-intent';
 export {
