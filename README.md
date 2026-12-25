@@ -1275,6 +1275,25 @@ How to read a response:
 
 Limits and billing: wallet and account routes return up to 5,000 rows per page (default 500), market listings up to 2,000 (default 100), the bulk route up to 2,000 (default 1,000), and summary series up to 168 hours per page. Positions rows are billed like trades, 1,000 rows per credit; the account summary routes are billed the per-request minimum. A market cursor pins its snapshot: a 409 with `error.errorCode === 'snapshot_advanced'` means that snapshot was replaced, so restart without a cursor.
 
+### Wallet performance
+
+Use `client.hyperliquid.wallets` or `client.hyperliquid.hip3.wallets` for `pnl`, `performance` and `fills`. Hyperliquid core also has `transfers` and `transfersSummary`. Use `iterateFills` or `iterateTransfers` to follow cursors within one window.
+
+For Lighter, use `client.lighter.accounts` or `client.rhLighter.accounts` with an account index. Both have `pnl` and `performance`. L1 address lookup remains mainnet only.
+
+Set `OXARCHIVE_API_KEY` before running this example.
+
+```typescript
+import { OxArchive } from '@0xarchive/sdk';
+
+const client = new OxArchive({ apiKey: process.env.OXARCHIVE_API_KEY ?? '' });
+const address = '0x010461c14e146ac35fe42271bdc1134ee31c703a';
+const page = await client.hyperliquid.wallets.pnl(address, { interval: '1d' });
+for (const bucket of page.data) console.log(bucket.timestamp, bucket.netPnlUsd);
+```
+
+Included with Build, Pro, Scale and Enterprise. `feesUsd` already includes `builderFeesUsd`. Do not add the two.
+
 ### Wallet Classification
 
 `client.hyperliquid.wallets.classify()` and `client.hyperliquid.hip3.wallets.classify()` return precomputed daily behavioral metrics for active wallets: order and fill counts, cancel, fill and maker ratios, order sizes, volume, fees, realized PnL, liquidation count, TWAP, client order id, builder and priority-gas usage, and more. Each response covers one daily snapshot (`date`, yesterday by default) with the total number of matching wallets (`total`); page with `offset` (up to 100,000) and `limit` (1 to 1,000, default 100).

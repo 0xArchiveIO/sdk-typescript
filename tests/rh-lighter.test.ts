@@ -78,7 +78,7 @@ describe('Lighter on Robinhood Chain REST client', () => {
 
     expect(client.rhLighter).toBeInstanceOf(RhLighterClient);
     expect('l3Orderbook' in client.rhLighter).toBe(false);
-    expect('accounts' in client.rhLighter).toBe(false);
+    expect('byL1' in client.rhLighter.accounts).toBe(false);
     expect(client.lighter.l3Orderbook).toBeDefined();
     expect(client.lighter.accounts).toBeDefined();
     for (const lighter of [client.lighter, client.rhLighter]) {

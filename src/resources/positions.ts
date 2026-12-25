@@ -33,6 +33,11 @@ import type {
   PositionsResponse,
   PositionsTime,
   WalletPositions,
+  WalletWindowParams,
+  WalletPerformance,
+  WalletPerformanceParams,
+  WalletPnlPoint,
+  WalletPnlParams,
 } from '../types';
 import {
   AccountSummaryArrayResponseSchema,
@@ -43,6 +48,8 @@ import {
   PositionArrayResponseSchema,
   PositionChangeArrayResponseSchema,
   WalletPositionsResponseSchema,
+  WalletPerformanceResponseSchema,
+  WalletPnlPointArrayResponseSchema,
 } from '../schemas';
 import { toUnixMs } from '../time';
 
@@ -72,6 +79,10 @@ export function toEpochMs(value: PositionsTime, field: string): number {
 
 function optionalMs(value: PositionsTime | undefined, field: string): number | undefined {
   return value === undefined || value === null ? undefined : toEpochMs(value, field);
+}
+
+export function walletWindow(params?: WalletWindowParams): Query {
+  return { start: optionalMs(params?.start, 'start'), end: optionalMs(params?.end, 'end') };
 }
 
 function requiredMs(value: PositionsTime | undefined, field: string): number {
@@ -114,7 +125,7 @@ function accountIndexPath(value: LighterAccountIndex): string {
  * does not end the walk: `hasMore === false`, a missing cursor or a repeated
  * cursor does.
  */
-async function* followCursor<P, T>(
+export async function* followCursor<P, T>(
   fetchPage: (cursor: string | undefined) => Promise<PositionsResponse<P>>,
   rows: (data: P) => T[],
   startCursor?: string,
@@ -138,7 +149,7 @@ async function* followCursor<P, T>(
 const asRows = <T>(data: T[]): T[] => data;
 
 /** Request plumbing shared by the Hyperliquid and Lighter positions resources. */
-abstract class PositionsRoutes {
+export abstract class PositionsRoutes {
   constructor(
     protected readonly http: HttpClient,
     protected readonly basePath: string,
@@ -817,8 +828,49 @@ export class LighterPositionsResource extends PositionsRoutes {
   }
 }
 
+/** Account P&L and performance by Lighter account index. */
+export class LighterPerformanceResource extends PositionsRoutes {
+  constructor(http: HttpClient, basePath: string) {
+    super(http, basePath, (s) => s.toUpperCase());
+  }
+
+  /**
+   * Realized P&L in UTC buckets, oldest first. Use `1h`, `4h` or `1d` (default).
+   * An explicit start rounds up to the next UTC bucket.
+   * The API refuses more than 366 days or 2,000 full intervals after start
+   * alignment (83 days and 8 hours at `1h`; 333 days and 8 hours at `4h`).
+   * Not paginated. A long window on an active wallet can return 400 or 503.
+   * Narrow it or add `symbol`.
+   * `feesUsd` already includes `builderFeesUsd`. Do not add the two.
+   * Included with Build, Pro, Scale and Enterprise.
+   */
+  pnl(accountIndex: LighterAccountIndex, params?: WalletPnlParams): Promise<PositionsResponse<WalletPnlPoint[]>> {
+    return this.page(
+      `/accounts/${accountIndexPath(accountIndex)}/pnl`,
+      { ...walletWindow(params), interval: params?.interval, symbol: this.symbolFilter(params?.symbol) },
+      WalletPnlPointArrayResponseSchema,
+    );
+  }
+
+  /**
+   * Realized P&L totals and statistics from UTC days. At most 366 days.
+   * An explicit start rounds up to midnight UTC; the last day can be partial.
+   * No interval or pagination. A long window on an active wallet can return
+   * 400 or 503. Narrow it or add `symbol`.
+   * `feesUsd` already includes `builderFeesUsd`. Do not add the two.
+   * Included with Build, Pro, Scale and Enterprise.
+   */
+  performance(accountIndex: LighterAccountIndex, params?: WalletPerformanceParams): Promise<PositionsResponse<WalletPerformance>> {
+    return this.page(
+      `/accounts/${accountIndexPath(accountIndex)}/performance`,
+      { ...walletWindow(params), symbol: this.symbolFilter(params?.symbol) },
+      WalletPerformanceResponseSchema,
+    );
+  }
+}
+
 /**
- * Lighter account lookup (`client.lighter.accounts`, mainnet only).
+ * Account P&L, performance and L1 address lookup on Lighter mainnet.
  *
  * @example
  * ```typescript
@@ -826,9 +878,9 @@ export class LighterPositionsResource extends PositionsRoutes {
  * console.log(`${data.totalAccounts} accounts`, data.accounts.map((a) => a.accountIndex));
  * ```
  */
-export class LighterAccountsResource extends PositionsRoutes {
+export class LighterAccountsResource extends LighterPerformanceResource {
   constructor(http: HttpClient, basePath: string = '/v1/lighter') {
-    super(http, basePath, (s) => s);
+    super(http, basePath);
   }
 
   /** Account indices owned by an L1 (`0x`) address, with `totalAccounts`. */
