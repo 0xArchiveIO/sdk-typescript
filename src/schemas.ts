@@ -476,6 +476,8 @@ export const WsL2FullDepthDeltaSchema = z.object({
   sz: z.number(),
   n: z.number().int().nonnegative(),
   bn: z.number().int().nonnegative(),
+  // Exchange time of block `bn`; null when that block's time is unknown.
+  block_time_ms: z.number().int().nullable().optional(),
 });
 
 export const WsL4SnapshotSchema = z.object({
