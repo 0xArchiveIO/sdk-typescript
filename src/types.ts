@@ -4643,6 +4643,12 @@ export interface WsL2FullDepthDelta {
   n: number;
   /** Block number of the change. */
   bn: number;
+  /**
+   * Exchange time of block `bn`, in Unix milliseconds. Every change in the
+   * same block carries the same value, live and in replay. `null` when the
+   * block's time is unknown.
+   */
+  block_time_ms?: number | null;
 }
 
 /**

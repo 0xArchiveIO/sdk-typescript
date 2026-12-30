@@ -9,6 +9,7 @@ semantic versioning.
 
 ### Added
 
+- Full-depth L2 changes (`orderbook_full`, `hip3_orderbook_full`) carry `block_time_ms`, the exchange time of the change's block in Unix milliseconds. Schema validation no longer drops it.
 - Wallet P&L and performance on Hyperliquid, HIP-3, Lighter and Lighter on Robinhood Chain, wallet fills on Hyperliquid and HIP-3, and wallet transfers with totals on Hyperliquid.
 
 ## 1.24.1 (2026-12-24)

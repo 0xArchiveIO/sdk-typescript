@@ -568,8 +568,8 @@ const FULL_DEPTH_BATCH: WsL2FullDepthBatch = {
   coin: 'BTC',
   symbol: 'BTC',
   data: [
-    { side: 'B', px: 114200, sz: 1.75, n: 4, bn: 1164899779 },
-    { side: 'A', px: 114230, sz: 0, n: 0, bn: 1164899779 },
+    { side: 'B', px: 114200, sz: 1.75, n: 4, bn: 1164899779, block_time_ms: 1764619200123 },
+    { side: 'A', px: 114230, sz: 0, n: 0, bn: 1164899779, block_time_ms: 1764619200123 },
   ],
 };
 
@@ -631,6 +631,13 @@ describe('full-depth L2 WebSocket channels', () => {
       data: { ...FULL_DEPTH_SNAPSHOT.data, bids: [], asks: [], mid_price: null, spread: null, spread_bps: null },
     };
     expect(WsServerMessageSchema.safeParse(emptyHip3Book).success).toBe(true);
+  });
+
+  it('keeps the block time of each level change through validation', () => {
+    const parsed = WsServerMessageSchema.parse(FULL_DEPTH_BATCH) as WsL2FullDepthBatch;
+    expect(parsed.data.map((d) => d.block_time_ms)).toEqual([1764619200123, 1764619200123]);
+    const withoutTime = { ...FULL_DEPTH_BATCH, data: [{ side: 'B', px: 114200, sz: 1.75, n: 4, bn: 1164899779 }] };
+    expect(WsServerMessageSchema.safeParse(withoutTime).success).toBe(true);
   });
 
   it('delivers the frames to onMessage', () => {
