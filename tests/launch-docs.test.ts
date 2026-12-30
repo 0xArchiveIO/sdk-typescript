@@ -11,13 +11,38 @@ const section = (text: string, start: string, end: string): string => {
   return text.slice(from, to);
 };
 
-describe('1.24.1 release surface', () => {
+describe('1.25.0 release surface', () => {
   const changelog = readRepoFile('CHANGELOG.md');
   const pkg = JSON.parse(readRepoFile('package.json')) as { version: string };
 
   it('carries one aligned version', () => {
-    expect(pkg.version).toBe('1.24.1');
-    expect(changelog.indexOf('## 1.24.1 (2026-12-24)')).toBeGreaterThan(changelog.indexOf('## Unreleased'));
+    expect(pkg.version).toBe('1.25.0');
+    expect(changelog.indexOf('## 1.25.0 (2026-12-30)')).toBeGreaterThan(changelog.indexOf('## Unreleased'));
+    expect(changelog.indexOf('## 1.25.0')).toBeLessThan(changelog.indexOf('## 1.24.1'));
+  });
+
+  it('lists the wallet routes, the block time and the unpublished 1.24 releases', () => {
+    const notes = section(changelog, '## 1.25.0', '## 1.24.1');
+    for (const text of [
+      '`client.hyperliquid.wallets`',
+      '`client.hyperliquid.hip3.wallets`',
+      '`transfersSummary`',
+      '`client.rhLighter.accounts`',
+      'Build, Pro, Scale and Enterprise',
+      '`block_time_ms`',
+      'never published to npm',
+    ]) {
+      expect(notes).toContain(text);
+    }
+    expect(notes).not.toContain('\u2014');
+  });
+});
+
+describe('1.24.1 release surface', () => {
+  const changelog = readRepoFile('CHANGELOG.md');
+
+  it('keeps its changelog entry in order', () => {
+    expect(changelog.indexOf('## 1.24.1 (2026-12-24)')).toBeGreaterThan(changelog.indexOf('## 1.25.0'));
     expect(changelog.indexOf('## 1.24.1')).toBeLessThan(changelog.indexOf('## 1.24.0'));
     expect(section(changelog, '## 1.24.1', '## 1.24.0')).not.toContain('\u2014');
   });
