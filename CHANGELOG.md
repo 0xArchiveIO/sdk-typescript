@@ -7,12 +7,38 @@ semantic versioning.
 
 ## Unreleased
 
-### Added
+## 1.25.0 (2026-12-30)
 
-- Full-depth L2 changes (`orderbook_full`, `hip3_orderbook_full`) carry `block_time_ms`, the exchange time of the change's block in Unix milliseconds. Schema validation no longer drops it.
-- Wallet P&L and performance on Hyperliquid, HIP-3, Lighter and Lighter on Robinhood Chain, wallet fills on Hyperliquid and HIP-3, and wallet transfers with totals on Hyperliquid.
+Wallet P&L, performance, fills and transfers, and the block time on full-depth
+L2 changes. Versions 1.24.0 and 1.24.1 were never published to npm, so 1.25.0
+is also the first release with their changes: request identification in
+Node.js, typed details on refused requests, a charts example, and fixes for
+Lighter order books rebuilt from tick history. They are listed under 1.24.1
+and 1.24.0 below.
+
+### Added
+- Wallet P&L and performance on Hyperliquid, HIP-3, Lighter and Lighter on
+  Robinhood Chain, wallet fills on Hyperliquid and HIP-3, and wallet transfers
+  with totals on Hyperliquid. Included with Build, Pro, Scale and Enterprise.
+  - `client.hyperliquid.wallets` and `client.hyperliquid.hip3.wallets`: `pnl`,
+    `performance`, `fills` and `iterateFills`. Hyperliquid core also has
+    `transfers`, `iterateTransfers` and `transfersSummary`.
+  - `client.lighter.accounts` and `client.rhLighter.accounts`: `pnl` and
+    `performance` by account index.
+  - `feesUsd` already includes `builderFeesUsd`. Do not add the two.
+- Full-depth L2 changes (`orderbook_full`, `hip3_orderbook_full`) carry
+  `block_time_ms`, the exchange time of the change's block in Unix
+  milliseconds. Schema validation no longer drops it.
+
+### Changed
+- Coverage dates in the README and doc comments: every Hyperliquid core trade
+  from 2025-03-22 10:48 UTC, plus a subset of earlier trades back to
+  2023-04-15 03:31 UTC (capped per wallet), and order events and L4 diffs over
+  REST from 2026-03-10 22:00 UTC.
 
 ## 1.24.1 (2026-12-24)
+
+Not published on its own: these changes ship in 1.25.0.
 
 Fixes for Lighter order books rebuilt from tick history.
 
@@ -32,6 +58,8 @@ Fixes for Lighter order books rebuilt from tick history.
   within one market. The README no longer presents them as missing data.
 
 ## 1.24.0 (2026-12-24)
+
+Not published on its own: these changes ship in 1.25.0.
 
 Request identification for Node.js, typed details on refused requests, and a
 charts example.
